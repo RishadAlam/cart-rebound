@@ -2,11 +2,14 @@ import { rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
+import { overlay } from './scripts/vite-plugin-overlay.mjs';
 
 const resolvePath = (path: string): string =>
 	fileURLToPath(new URL(path, import.meta.url));
 
 const hotFile = resolvePath('./public/hot');
+const adminDir = resolvePath('./resources/js/admin');
+const outDir = process.env.CR_BUILD_OUT_DIR || resolvePath('./public/build');
 
 const wordpressHotFile = (): Plugin => ({
 	name: 'cart-rebound-wordpress-hot-file',
@@ -56,6 +59,7 @@ export default defineConfig({
 	root: resolvePath('./resources/js'),
 	base: './',
 	plugins: [
+		overlay({ adminDir }),
 		wordpressHotFile(),
 		react({
 			babel: {
@@ -80,7 +84,7 @@ export default defineConfig({
 		],
 	},
 	build: {
-		outDir: resolvePath('./public/build'),
+		outDir,
 		emptyOutDir: true,
 		manifest: true,
 		minify: 'terser',

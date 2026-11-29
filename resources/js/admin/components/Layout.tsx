@@ -4,32 +4,10 @@ import { __ } from '@wordpress/i18n';
 import { AdminLink } from './AdminLink';
 import { OnboardingWizard } from './OnboardingWizard';
 import { ReviewPrompt } from './ReviewPrompt';
-
-interface Tab {
-	to: string;
-	label: string;
-	end: boolean;
-}
-
-const tabs: Tab[] = [
-	{ to: '/', label: __('Dashboard', 'cart-rebound'), end: true },
-	{ to: '/carts', label: __('Carts', 'cart-rebound'), end: false },
-	{
-		to: '/templates',
-		label: __('Templates', 'cart-rebound'),
-		end: false,
-	},
-	{ to: '/logs', label: __('Log', 'cart-rebound'), end: false },
-	{ to: '/settings', label: __('Settings', 'cart-rebound'), end: false },
-];
+import { routes } from '../routes';
 
 const tabClass = ({ isActive }: { isActive: boolean }): string =>
 	isActive ? 'cr-tab is-active' : 'cr-tab';
-
-const WIDE_ROUTES = ['/', '/carts', '/logs'];
-
-// Ask for a review only where recovery results are on screen, not over setup work.
-const REVIEW_ROUTES = ['/', '/carts'];
 
 const docs = window.CartRebound?.docs ?? {};
 
@@ -78,7 +56,8 @@ const useRepinAdminMenu = () => {
 
 export const Layout = () => {
 	const { pathname } = useLocation();
-	const wide = WIDE_ROUTES.includes(pathname);
+	const current = routes.find((route) => route.path === pathname);
+	const wide = current?.wide ?? false;
 	const appRef = useRepinAdminMenu();
 	const docsUrl = docs[pathname] ?? docs['/'];
 
@@ -115,20 +94,20 @@ export const Layout = () => {
 			</header>
 
 			<nav className="cr-tabs">
-				{tabs.map((tab) => (
+				{routes.map((route) => (
 					<AdminLink
-						key={tab.to}
-						to={tab.to}
-						end={tab.end}
+						key={route.path}
+						to={route.path}
+						end={route.path === '/'}
 						className={tabClass}
 					>
-						{tab.label}
+						{route.label}
 					</AdminLink>
 				))}
 			</nav>
 
 			<div className={wide ? 'cr-page' : 'cr-page is-narrow'}>
-				<ReviewPrompt visible={REVIEW_ROUTES.includes(pathname)} />
+				<ReviewPrompt visible={current?.askForReview ?? false} />
 				<Outlet />
 			</div>
 		</div>
