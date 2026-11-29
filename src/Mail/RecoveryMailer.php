@@ -173,6 +173,106 @@ final class RecoveryMailer {
 	}
 
 	/**
+	 * Send a chosen template to an abandoned cart, with every automatic-send guard.
+	 *
+	 * The cart must still be abandoned, unlinked to an order, hold at least one product that
+	 * still exists, and belong to an address that has not unsubscribed. The recovery email
+	 * setting must be on. Unlike send(), this never sets the cart's email_sent flag, so it can
+	 * run more than once for the same cart.
+	 *
+	 * @since 1.3.0
+	 * @api
+	 *
+	 * @param int                  $cart_id  The cart id.
+	 * @param array<string, mixed> $template The template to send. An empty array sends the default template.
+	 * @param array<string, mixed> $context  Extra detail passed to the cart_rebound_email_sent action, such as 'step'.
+	 * @return bool True when the email was handed to wp_mail() and accepted. Read get_last_error() after false.
+	 */
+	public function deliver( int $cart_id, array $template, array $context = array() ): bool {
+		$this->last_error = '';
+
+		if ( ! $this->settings->get( 'recovery_email_enabled' ) ) {
+			return $this->fail( __( 'Recovery emails are turned off in Settings.', 'cart-rebound' ) );
+		}
+
+		$row = CartSession::find( $cart_id );
+
+		if ( ! is_array( $row ) ) {
+			return $this->fail( __( 'The cart could not be found.', 'cart-rebound' ) );
+		}
+
+		$reason = $this->undeliverable_reason( $row );
+
+		if ( '' !== $reason ) {
+			return $this->fail( $reason );
+		}
+
+		$template = array() !== $template ? $template : $this->templates->default();
+		$trigger  = isset( $context['trigger'] ) && is_string( $context['trigger'] ) ? $context['trigger'] : 'automatic';
+
+		if ( ! $this->dispatch( (string) $row['email'], $row, $template ) ) {
+			$this->events->email_failed( $row, $template, $trigger );
+
+			return false;
+		}
+
+		$this->events->email_sent( $row, $template, $trigger );
+
+		/**
+		 * Fires after a recovery email is sent (drives the activity log).
+		 *
+		 * @since 0.1.0
+		 * @since 1.3.0 Passes $context when the email came from RecoveryMailer::deliver().
+		 *
+		 * @param int                  $cart_id  The cart id.
+		 * @param array<string, mixed> $row      The cart row.
+		 * @param array<string, mixed> $template The template that was sent.
+		 * @param array<string, mixed> $context  Detail given to RecoveryMailer::deliver(), such as 'step'.
+		 */
+		do_action( 'cart_rebound_email_sent', $cart_id, $row, $template, $context );
+
+		return true;
+	}
+
+	/**
+	 * Why an automatic email must not go to this cart, or an empty string when it may.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param array<string, mixed> $row The cart row.
+	 * @return string
+	 */
+	private function undeliverable_reason( array $row ): string {
+		$email = (string) ( $row['email'] ?? '' );
+
+		if ( '' === $email || ! is_email( $email ) ) {
+			return __( 'This cart does not have a valid email address.', 'cart-rebound' );
+		}
+
+		if ( CartSession::STATUS_ABANDONED !== (string) ( $row['status'] ?? '' ) ) {
+			return __( 'This cart is no longer abandoned.', 'cart-rebound' );
+		}
+
+		if ( (int) ( $row['order_id'] ?? 0 ) > 0 ) {
+			return __( 'This cart is already linked to an order.', 'cart-rebound' );
+		}
+
+		if ( (int) ( $row['items_count'] ?? 0 ) <= 0 ) {
+			return __( 'This cart has no items to recover.', 'cart-rebound' );
+		}
+
+		if ( $this->nothing_left( $row ) ) {
+			return __( 'Every product in this cart has since been deleted, so there is nothing to recover.', 'cart-rebound' );
+		}
+
+		if ( Unsubscribe::is_suppressed( $email ) ) {
+			return __( 'This address has unsubscribed from recovery emails.', 'cart-rebound' );
+		}
+
+		return '';
+	}
+
+	/**
 	 * Email the site admin that a tracked cart was recovered into a paid order.
 	 *
 	 * Sends an HTML email with the same content as a plain-text alternative.

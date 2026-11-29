@@ -15,6 +15,7 @@ defined( 'ABSPATH' ) || exit;
  * Represents one tracked cart row in `{$wpdb->prefix}cart_rebound_sessions`.
  *
  * @since 0.1.0
+ * @api
  */
 final class CartSession extends Model {
 

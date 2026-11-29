@@ -16,6 +16,7 @@ use CartRebound\Admin\PluginLinks;
 use CartRebound\Admin\ReviewPrompt;
 use CartRebound\Core\ServiceProvider;
 use CartRebound\Support\Branding;
+use CartRebound\Support\ExtensionPoints;
 
 /**
  * Enqueues the compiled admin assets resolved through Vite's manifest.
@@ -90,7 +91,13 @@ final class AssetServiceProvider extends ServiceProvider {
 			return;
 		}
 
-		$entry = $this->entry();
+		$bundle = ExtensionPoints::admin_asset_bundle(
+			array(
+				'url'      => plugins_url( 'public/build/', $base_file ),
+				'manifest' => $this->app->base_path( 'public/build/.vite/manifest.json' ),
+			)
+		);
+		$entry  = $this->entry( $bundle['manifest'] );
 
 		if ( null === $entry ) {
 			return;
@@ -99,7 +106,7 @@ final class AssetServiceProvider extends ServiceProvider {
 		if ( isset( $entry['file'] ) && is_string( $entry['file'] ) ) {
 			wp_enqueue_script(
 				self::HANDLE,
-				plugins_url( 'public/build/' . $entry['file'], $base_file ),
+				$bundle['url'] . $entry['file'],
 				array( 'react', 'react-dom', 'wp-i18n' ),
 				$version,
 				true
@@ -117,7 +124,7 @@ final class AssetServiceProvider extends ServiceProvider {
 
 				wp_enqueue_style(
 					self::HANDLE . '-' . $index,
-					plugins_url( 'public/build/' . $css, $base_file ),
+					$bundle['url'] . $css,
 					array(),
 					$version
 				);
@@ -130,11 +137,10 @@ final class AssetServiceProvider extends ServiceProvider {
 	 *
 	 * @since 0.1.0
 	 *
+	 * @param string $path Path of the Vite manifest.
 	 * @return array<string, mixed>|null
 	 */
-	private function entry(): ?array {
-		$path = $this->app->base_path( 'public/build/.vite/manifest.json' );
-
+	private function entry( string $path ): ?array {
 		if ( ! is_readable( $path ) ) {
 			return null;
 		}
@@ -208,7 +214,7 @@ final class AssetServiceProvider extends ServiceProvider {
 			),
 		);
 
-		$json = wp_json_encode( $data );
+		$json = wp_json_encode( ExtensionPoints::admin_boot_data( $data ) );
 
 		return 'window.CartRebound = ' . ( false === $json ? '{}' : $json ) . ';';
 	}

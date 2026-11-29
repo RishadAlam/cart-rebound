@@ -15,6 +15,7 @@ use CartRebound\Cron\Scheduler;
 use CartRebound\Mail\RecoveryMailer;
 use CartRebound\Models\CartSession;
 use CartRebound\Models\LogEntry;
+use CartRebound\Support\ExtensionPoints;
 
 /**
  * Deletes cart sessions together with their associated activity-log entries.
@@ -90,6 +91,8 @@ final class CartDataCleaner {
 
 		$expected_sessions = CartSession::query()->where_in( 'id', $ids )->count();
 		$sessions_deleted  = CartSession::query()->where_in( 'id', $ids )->delete_where();
+
+		ExtensionPoints::carts_deleted( $ids );
 
 		return array(
 			'complete'         => $sessions_deleted === $expected_sessions,

@@ -12,6 +12,7 @@ namespace CartRebound\Admin;
 defined( 'ABSPATH' ) || exit;
 
 use CartRebound\Admin\Pages\DashboardPage;
+use CartRebound\Support\ExtensionPoints;
 
 /**
  * Registers the plugin's top-level admin menu page.
@@ -99,12 +100,14 @@ final class Menu {
 			$this->page_hooks[ $this->page_hook ] = '/';
 		}
 
-		$submenus = array(
-			self::SLUG                => array( __( 'Dashboard', 'cart-rebound' ), '/' ),
-			self::SLUG . '-carts'     => array( __( 'Carts', 'cart-rebound' ), '/carts' ),
-			self::SLUG . '-templates' => array( __( 'Templates', 'cart-rebound' ), '/templates' ),
-			self::SLUG . '-logs'      => array( __( 'Log', 'cart-rebound' ), '/logs' ),
-			self::SLUG . '-settings'  => array( __( 'Settings', 'cart-rebound' ), '/settings' ),
+		$submenus = ExtensionPoints::admin_pages(
+			array(
+				self::SLUG                => array( __( 'Dashboard', 'cart-rebound' ), '/' ),
+				self::SLUG . '-carts'     => array( __( 'Carts', 'cart-rebound' ), '/carts' ),
+				self::SLUG . '-templates' => array( __( 'Templates', 'cart-rebound' ), '/templates' ),
+				self::SLUG . '-logs'      => array( __( 'Log', 'cart-rebound' ), '/logs' ),
+				self::SLUG . '-settings'  => array( __( 'Settings', 'cart-rebound' ), '/settings' ),
+			)
 		);
 
 		foreach ( $submenus as $slug => $meta ) {

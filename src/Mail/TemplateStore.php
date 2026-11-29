@@ -17,6 +17,7 @@ use CartRebound\Support\Settings;
  * CRUD store for the recovery-email templates kept in a single option.
  *
  * @since 0.1.0
+ * @api
  */
 final class TemplateStore {
 
