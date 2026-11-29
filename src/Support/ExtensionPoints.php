@@ -116,7 +116,8 @@ final class ExtensionPoints {
 	/**
 	 * Decide which admin pages appear under the Cart Rebound menu.
 	 *
-	 * Cart Rebound's own pages always stay, in their order. Listeners may add pages after them.
+	 * Cart Rebound's own pages always stay, unchanged and in their order. A listener may add pages
+	 * and place each one after any of them.
 	 *
 	 * @since 1.3.0
 	 *
@@ -129,6 +130,7 @@ final class ExtensionPoints {
 		 *
 		 * Each entry maps a menu slug to its title and its route in the admin app, for example
 		 * 'cart-rebound-reports' => array( 'Reports', '/reports' ). A route must start with a slash.
+		 * A new page shows after the Cart Rebound page it follows in the returned array.
 		 *
 		 * @since 1.3.0
 		 *
@@ -141,15 +143,28 @@ final class ExtensionPoints {
 		}
 
 		$routes = array_column( $pages, 1 );
-		$result = $pages;
+		$anchor = '';
+		$added  = array( '' => array() );
 
 		foreach ( $filtered as $slug => $page ) {
-			if ( isset( $pages[ $slug ] ) || ! self::is_admin_page( $slug, $page ) || in_array( $page[1], $routes, true ) ) {
+			if ( isset( $pages[ $slug ] ) ) {
+				$anchor = $slug;
 				continue;
 			}
 
-			$result[ $slug ] = array( $page[0], $page[1] );
-			$routes[]        = $page[1];
+			if ( ! self::is_admin_page( $slug, $page ) || in_array( $page[1], $routes, true ) ) {
+				continue;
+			}
+
+			$added[ $anchor ][ $slug ] = array( $page[0], $page[1] );
+			$routes[]                  = $page[1];
+		}
+
+		$result = $added[''];
+
+		foreach ( $pages as $slug => $page ) {
+			$result[ $slug ] = $page;
+			$result         += $added[ $slug ] ?? array();
 		}
 
 		return $result;

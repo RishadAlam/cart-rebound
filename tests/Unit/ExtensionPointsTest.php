@@ -72,6 +72,25 @@ final class ExtensionPointsTest extends TestCase {
 		);
 	}
 
+	public function test_admin_pages_can_place_a_page_between_its_own(): void {
+		Filters\expectApplied( 'cart_rebound_admin_pages' )->andReturn(
+			array(
+				'cart-rebound-settings' => array( 'Settings', '/settings' ),
+				'cart-rebound'          => array( 'Renamed', '/' ),
+				'cart-rebound-reports'  => array( 'Reports', '/reports' ),
+			)
+		);
+
+		$this->assertSame(
+			array(
+				'cart-rebound'          => array( 'Dashboard', '/' ),
+				'cart-rebound-reports'  => array( 'Reports', '/reports' ),
+				'cart-rebound-settings' => array( 'Settings', '/settings' ),
+			),
+			ExtensionPoints::admin_pages( self::PAGES )
+		);
+	}
+
 	public function test_admin_boot_data_keeps_its_own_keys(): void {
 		Filters\expectApplied( 'cart_rebound_admin_boot_data' )->andReturnUsing(
 			static function ( array $data ): array {
