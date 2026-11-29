@@ -3,6 +3,7 @@
 declare( strict_types=1 );
 
 use Rector\Config\RectorConfig;
+use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPrivateMethodParameterRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessReturnTagRector;
 use Rector\ValueObject\PhpVersion;
 
@@ -15,5 +16,7 @@ return RectorConfig::configure()
 		array(
 			// WordPress-Docs (PHPCS) requires an explicit @return on every function.
 			RemoveUselessReturnTagRector::class,
+			// render()'s $state is read by the view file it requires, which Rector cannot see.
+			RemoveUnusedPrivateMethodParameterRector::class => array( __DIR__ . '/src/Recovery/UnsubscribeHandler.php' ),
 		)
 	);
