@@ -15,6 +15,7 @@ defined( 'ABSPATH' ) || exit;
  * Typed getter/updater over a single `cart_rebound_settings` option.
  *
  * @since 0.1.0
+ * @api
  */
 final class Settings {
 

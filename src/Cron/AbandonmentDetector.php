@@ -14,6 +14,7 @@ defined( 'ABSPATH' ) || exit;
 use CartRebound\Events\EventDispatcher;
 use CartRebound\Mail\RecoveryMailer;
 use CartRebound\Models\CartSession;
+use CartRebound\Support\ExtensionPoints;
 use CartRebound\Support\Settings;
 
 /**
@@ -224,7 +225,7 @@ final class AbandonmentDetector {
 		$this->events->status_changed( $flipped, (string) ( $row['status'] ?? '' ) );
 		$this->events->abandoned( $flipped );
 
-		if ( $this->settings->get( 'recovery_email_enabled' ) && '' !== (string) ( $row['email'] ?? '' ) ) {
+		if ( $this->settings->get( 'recovery_email_enabled' ) && '' !== (string) ( $row['email'] ?? '' ) && ExtensionPoints::schedule_recovery_email( $flipped ) ) {
 			$delay = max( 1, (int) $this->settings->get( 'email_delay_minutes' ) );
 			$this->scheduler->schedule_single(
 				time() + ( $delay * MINUTE_IN_SECONDS ),

@@ -197,37 +197,19 @@ The archive command also requires WP-CLI with `wp i18n make-pot` available. `pnp
 
 ## Releasing to WordPress.org
 
-The release workflow runs the complete QA suite and WordPress Plugin Check,
-builds the production-only plugin directory, deploys it to the `cart-rebound`
-WordPress.org SVN repository, copies `.wordpress-org` artwork to the SVN assets
-directory, and publishes the same zip on GitHub. Build, SVN deployment, and
-GitHub publishing run as separate jobs so build tooling never receives SVN
-credentials or a write-capable GitHub token, and the GitHub release can be
-retried without repeating a successful SVN deployment.
-
-Add these encrypted repository secrets under **Settings → Secrets and variables
-→ Actions** before the first release:
-
-- `SVN_USERNAME` — the case-sensitive WordPress.org username.
-- `SVN_PASSWORD` — the SVN-specific password generated in the WordPress.org
-  **Account & Security** settings. Do not use the normal account password.
-
-For an optional approval gate, create a GitHub environment named
-`wordpress-org` and configure required reviewers for it. The production job is
-already assigned to that environment.
-
-Before using production credentials, run **WordPress.org Deployment Dry Run**
-from the repository's Actions page. It accepts a branch, tag, or commit, uses a
-read-only GitHub token, receives no SVN credentials, simulates the SVN changes,
-and uploads the resulting zip as a seven-day workflow artifact.
+Maintainers deploy releases to the `cart-rebound` WordPress.org SVN repository
+from a separate release pipeline. It checks out a commit on `main`, runs the
+complete QA suite and WordPress Plugin Check, builds the plugin with
+`scripts/build-zip.sh`, and copies `.wordpress-org` artwork to the SVN assets
+directory. This repository's workflows test and build every push and pull
+request; they hold no SVN credentials.
 
 The WordPress Playground definition is maintained at
 `.wordpress-org/blueprints/blueprint.json`. Deployment places it at
 `assets/blueprints/blueprint.json` in SVN, where WordPress.org uses it to
-install WooCommerce and open Cart Rebound's dashboard. After the first deploy,
-test the preview and enable public previews from the plugin's Advanced View.
+install WooCommerce and open Cart Rebound's dashboard.
 
-For each release:
+To prepare a release:
 
 1. Run `composer bump-version X.Y.Z`. This synchronizes `package.json`,
    `composer.json`, the plugin header, `CART_REBOUND_VERSION`, and the
@@ -237,21 +219,11 @@ For each release:
    `composer bump-version -- X.Y.Z --dry-run`.
 2. Run `bash scripts/check-release-version.sh X.Y.Z` and
    `pnpm production-zip`.
-3. Commit and push the release to `main`. On GitHub, create a release with a
-   `X.Y.Z` tag targeting that exact commit, then publish the release. A leading
-   `v` is also accepted, but the unprefixed tag matches the WordPress.org SVN
-   version directly.
+3. Merge the release to `main`. The release pipeline deploys only commits on
+   `main`.
 
 The production build regenerates the POT metadata from the plugin header, so
 the translation template does not need manual version maintenance.
-
-Publishing a stable GitHub release starts `.github/workflows/release.yml`.
-Drafts and prereleases do not deploy. Deployment stops before SVN is changed if
-the release tag commit is not contained in `main` history, versions disagree,
-QA fails, or the production build fails. This allows `main` to advance after a
-release tag is created without allowing releases from unmerged branches.
-Reusable actions are pinned to full commit hashes so their executed code cannot
-change when a moving tag changes.
 
 ## Privacy
 

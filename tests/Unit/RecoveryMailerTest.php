@@ -168,6 +168,87 @@ final class RecoveryMailerTest extends TestCase {
 		);
 	}
 
+	public function test_deliver_refuses_while_recovery_emails_are_off(): void {
+		$this->stub_delivery( false );
+
+		$mailer = $this->mailer();
+
+		$this->assertFalse( $mailer->deliver( 7, array() ) );
+		$this->assertSame( 'Recovery emails are turned off in Settings.', $mailer->get_last_error() );
+	}
+
+	public function test_deliver_refuses_a_cart_that_is_no_longer_abandoned(): void {
+		$this->stub_delivery( true );
+		$this->wpdb->results = array( $this->abandoned_row( array( 'status' => 'recovered' ) ) );
+
+		$mailer = $this->mailer();
+
+		$this->assertFalse( $mailer->deliver( 7, array() ) );
+		$this->assertSame( 'This cart is no longer abandoned.', $mailer->get_last_error() );
+	}
+
+	public function test_deliver_refuses_an_unsubscribed_address(): void {
+		$this->stub_delivery( true );
+		$this->wpdb->unsubscribed = true;
+		$this->wpdb->results      = array( $this->abandoned_row() );
+
+		$mailer = $this->mailer();
+
+		$this->assertFalse( $mailer->deliver( 7, array() ) );
+		$this->assertSame( 'This address has unsubscribed from recovery emails.', $mailer->get_last_error() );
+	}
+
+	public function test_deliver_sends_again_after_the_first_email_and_passes_its_context(): void {
+		$this->stub_delivery( true );
+		$this->wpdb->results = array( $this->abandoned_row( array( 'email_sent' => 1 ) ) );
+
+		Functions\expect( 'wp_mail' )->once()->andReturn( true );
+		\Brain\Monkey\Actions\expectDone( 'cart_rebound_email_sent' )
+			->once()
+			->with( 7, \Mockery::type( 'array' ), \Mockery::type( 'array' ), array( 'step' => 2 ) );
+
+		$this->assertTrue( $this->mailer()->deliver( 7, array(), array( 'step' => 2 ) ) );
+	}
+
+	private function stub_delivery( bool $emails_on ): void {
+		$this->stub_rendering();
+
+		Functions\when( 'get_option' )->alias(
+			static function ( $name ) use ( $emails_on ) {
+				return Settings::OPTION === $name ? array( 'recovery_email_enabled' => $emails_on ) : null;
+			}
+		);
+		Functions\when( 'update_option' )->justReturn( true );
+		Functions\when( 'wp_generate_uuid4' )->justReturn( 'template-id' );
+		Functions\when( 'wp_kses_post' )->returnArg();
+		Functions\when( 'wp_parse_args' )->alias(
+			static function ( $args, $defaults ) {
+				return array_merge( (array) $defaults, (array) $args );
+			}
+		);
+	}
+
+	/**
+	 * @param array<string, mixed> $overrides Columns to change.
+	 * @return array<string, mixed>
+	 */
+	private function abandoned_row( array $overrides = array() ): array {
+		return array_merge(
+			array(
+				'id'             => 7,
+				'email'          => 'shopper@example.com',
+				'first_name'     => 'Shopper',
+				'status'         => 'abandoned',
+				'items_count'    => 1,
+				'order_id'       => 0,
+				'email_sent'     => 0,
+				'cart_contents'  => '[]',
+				'recovery_token' => 'token',
+			),
+			$overrides
+		);
+	}
+
 	public function test_blank_first_name_leaves_no_dangling_comma(): void {
 		$this->stub_rendering();
 

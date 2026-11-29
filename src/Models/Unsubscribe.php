@@ -16,6 +16,7 @@ defined( 'ABSPATH' ) || exit;
  * out of recovery emails.
  *
  * @since 0.1.0
+ * @api
  */
 final class Unsubscribe extends Model {
 

@@ -12,6 +12,7 @@ namespace CartRebound\Core;
 defined( 'ABSPATH' ) || exit;
 
 use CartRebound\Core\Contracts\ContainerInterface;
+use CartRebound\Support\ExtensionPoints;
 
 /**
  * The CartRebound application.
@@ -105,6 +106,8 @@ final class Application extends Container {
 
 		$this->register_configured_providers();
 		$this->boot();
+
+		ExtensionPoints::loaded( $this );
 	}
 
 	/**

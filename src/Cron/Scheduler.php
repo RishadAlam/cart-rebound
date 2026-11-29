@@ -16,6 +16,7 @@ defined( 'ABSPATH' ) || exit;
  * back to native wp-cron when it is unavailable.
  *
  * @since 0.1.0
+ * @api
  */
 final class Scheduler {
 

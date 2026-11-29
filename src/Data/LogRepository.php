@@ -38,6 +38,7 @@ final class LogRepository {
 	 * Record an event.
 	 *
 	 * @since 0.1.0
+	 * @api
 	 *
 	 * @param string $level   One of {@see LogEntry::LEVELS}.
 	 * @param string $event   Short event key (e.g. `abandoned`, `recovered`).

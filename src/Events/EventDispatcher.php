@@ -18,6 +18,7 @@ use WC_Order;
  * Fires the plugin's public integration events with a flat, mappable payload.
  *
  * @since 0.1.0
+ * @api
  */
 final class EventDispatcher {
 
