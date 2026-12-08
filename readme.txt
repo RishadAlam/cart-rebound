@@ -519,10 +519,13 @@ The admin screens also use protected REST endpoints under the `cart-rebound/v1` 
 * Logging out clears the cart tracking cookie, so the next person on a shared browser starts a new cart.
 * Personal data export and erasure now include activity log entries that mention the email address.
 * Uninstalling on a multisite network removes Cart Rebound's tables, options and scheduled jobs from every site.
+* Guest carts from search engine crawlers, SEO tools and scripts are no longer tracked. Crawlers that follow add-to-cart links used to leave a new active cart on every visit.
+* The Carts screen and the abandonment threshold setting now say that only carts with an email can become abandoned. Carts without one stay active until cleanup deletes them.
 
 **For developers**
 
 * New filters `cart_rebound_capture_rate_limit`, `cart_rebound_capture_email_limit` and `cart_rebound_capture_client_ip` change the capture limits, or tell Cart Rebound the visitor's address when the site is behind a proxy or CDN.
+* New filter `cart_rebound_is_crawler` decides whether a guest request comes from a crawler. Return false to track it anyway.
 
 = 1.2.0 =
 

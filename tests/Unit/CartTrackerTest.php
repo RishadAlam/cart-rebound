@@ -5,6 +5,7 @@ declare( strict_types=1 );
 namespace CartRebound\Tests\Unit;
 
 use Brain\Monkey\Actions;
+use Brain\Monkey\Filters;
 use Brain\Monkey\Functions;
 use CartRebound\Events\EventDispatcher;
 use CartRebound\Models\CartSession;
@@ -66,6 +67,75 @@ final class CartTrackerTest extends TestCase {
 		$enabled = array( 'tracking_enabled' => false );
 
 		$this->assertFalse( $allowed->invoke( $tracker ) );
+	}
+
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 * @dataProvider guest_agents
+	 */
+	public function test_guest_carts_from_crawlers_are_not_tracked( string $agent, bool $tracked ): void {
+		Functions\when( 'WC' )->justReturn( null );
+		Functions\when( 'get_current_user_id' )->justReturn( 0 );
+		Functions\when( 'get_option' )->justReturn(
+			array(
+				'tracking_enabled' => true,
+				'guest_tracking'   => true,
+			)
+		);
+		Functions\when( 'sanitize_text_field' )->returnArg();
+		Functions\when( 'wp_unslash' )->returnArg();
+
+		$_SERVER['HTTP_USER_AGENT'] = $agent;
+
+		$tracker = new CartTracker( new SessionManager( $this->events() ), new Settings(), $this->events() );
+		$allowed = new \ReflectionMethod( $tracker, 'tracking_allowed' );
+		$allowed->setAccessible( true );
+
+		$this->assertSame( $tracked, $allowed->invoke( $tracker ) );
+	}
+
+	/**
+	 * @return array<string, array{0: string, 1: bool}>
+	 */
+	public function guest_agents(): array {
+		return array(
+			'chrome'      => array( 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', true ),
+			'iphone'      => array( 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1', true ),
+			'cubot phone' => array( 'Mozilla/5.0 (Linux; Android 10; CUBOT X30) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36', true ),
+			'googlebot'   => array( 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', false ),
+			'ahrefs'      => array( 'Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)', false ),
+			'headless'    => array( 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/120.0 Safari/537.36', false ),
+			'curl'        => array( 'curl/8.5.0', false ),
+			'python'      => array( 'python-requests/2.32.3', false ),
+			'empty'       => array( '', false ),
+		);
+	}
+
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_a_store_can_overrule_crawler_detection(): void {
+		Functions\when( 'WC' )->justReturn( null );
+		Functions\when( 'get_current_user_id' )->justReturn( 0 );
+		Functions\when( 'get_option' )->justReturn(
+			array(
+				'tracking_enabled' => true,
+				'guest_tracking'   => true,
+			)
+		);
+		Functions\when( 'sanitize_text_field' )->returnArg();
+		Functions\when( 'wp_unslash' )->returnArg();
+		Filters\expectApplied( 'cart_rebound_is_crawler' )->once()->with( true, 'curl/8.5.0' )->andReturn( false );
+
+		$_SERVER['HTTP_USER_AGENT'] = 'curl/8.5.0';
+
+		$tracker = new CartTracker( new SessionManager( $this->events() ), new Settings(), $this->events() );
+		$allowed = new \ReflectionMethod( $tracker, 'tracking_allowed' );
+		$allowed->setAccessible( true );
+
+		$this->assertTrue( $allowed->invoke( $tracker ) );
 	}
 
 	public function test_returning_shopper_reopens_the_cart_but_keeps_its_abandonment_stamp(): void {

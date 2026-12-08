@@ -57,6 +57,16 @@ final class CartTracker {
 	private const DEFAULT_EMAIL_LIMIT = 3;
 
 	/**
+	 * User agents of crawlers, uptime checkers and HTTP libraries.
+	 *
+	 * `cubot` is a phone brand, so `bot` must not follow `cu`.
+	 *
+	 * @since 1.2.1
+	 * @var string
+	 */
+	private const CRAWLER_PATTERN = '~(?<!cu)bot|crawl|spider|slurp|facebookexternalhit|mediapartners|bingpreview|headlesschrome|lighthouse|phantomjs|python-requests|python-urllib|curl/|wget|go-http-client|java/|okhttp|libwww|httpclient|scrapy|feedfetcher|ia_archiver~i';
+
+	/**
 	 * Session key resolver.
 	 *
 	 * @since 0.1.0
@@ -623,7 +633,34 @@ final class CartTracker {
 			return true;
 		}
 
-		return (bool) $this->settings->get( 'guest_tracking' );
+		return (bool) $this->settings->get( 'guest_tracking' ) && ! $this->is_crawler();
+	}
+
+	/**
+	 * Whether the current guest request comes from a crawler or script.
+	 *
+	 * Crawlers that follow add-to-cart links would otherwise leave one cart per visit.
+	 *
+	 * @since 1.2.1
+	 *
+	 * @return bool
+	 */
+	private function is_crawler(): bool {
+		$agent = isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '';
+
+		/**
+		 * Filters whether the current guest request comes from a crawler. Crawler carts are not tracked.
+		 *
+		 * @since 1.2.1
+		 *
+		 * @param bool   $is_crawler True when the user agent is empty or names a crawler or script.
+		 * @param string $agent      The request's user agent.
+		 */
+		return (bool) apply_filters(
+			'cart_rebound_is_crawler',
+			'' === $agent || 1 === preg_match( self::CRAWLER_PATTERN, $agent ),
+			$agent
+		);
 	}
 
 	/**

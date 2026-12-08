@@ -23,7 +23,7 @@ export const statusMeaning = (status: string): string => {
 	switch (status) {
 		case 'active':
 			return __(
-				'Shopper is still building their cart — no order placed yet.',
+				'Open cart with no order yet. Only carts with an email can become abandoned, so carts without one stay active until cleanup deletes them.',
 				'cart-rebound'
 			);
 		case 'abandoned':
