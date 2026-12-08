@@ -140,6 +140,11 @@ final class Plugin {
 			delete_option( $option );
 		}
 
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- transients with per-visitor names cannot be deleted one by one.
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s OR option_name LIKE %s', $wpdb->options, $wpdb->esc_like( '_transient_cart_rebound_' ) . '%', $wpdb->esc_like( '_transient_timeout_cart_rebound_' ) . '%' ) );
+
 		/**
 		 * Fires after CartRebound has finished its uninstall routine.
 		 *
