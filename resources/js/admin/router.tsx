@@ -4,6 +4,7 @@ import { Carts } from './pages/Carts';
 import { Dashboard } from './pages/Dashboard';
 import { Log } from './pages/Log';
 import { Settings } from './pages/Settings';
+import { Support } from './pages/Support';
 import { Templates } from './pages/Templates';
 import { initialRoute, syncWithAdmin } from './lib/adminPages';
 
@@ -19,6 +20,7 @@ export const router = createMemoryRouter(
 				{ path: 'templates', element: <Templates /> },
 				{ path: 'logs', element: <Log /> },
 				{ path: 'settings', element: <Settings /> },
+				{ path: 'support', element: <Support /> },
 			],
 		},
 	],

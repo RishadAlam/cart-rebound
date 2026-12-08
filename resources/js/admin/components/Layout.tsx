@@ -2,29 +2,76 @@ import { useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { __ } from '@wordpress/i18n';
 import { AdminLink } from './AdminLink';
+import { ExternalIcon } from './ExternalIcon';
+import { NavIcon } from './NavIcon';
+import type { NavIconName } from './NavIcon';
 import { OnboardingWizard } from './OnboardingWizard';
 import { ReviewPrompt } from './ReviewPrompt';
 
-interface Tab {
+interface NavItem {
 	to: string;
 	label: string;
+	icon: NavIconName;
 	end: boolean;
 }
 
-const tabs: Tab[] = [
-	{ to: '/', label: __('Dashboard', 'cart-rebound'), end: true },
-	{ to: '/carts', label: __('Carts', 'cart-rebound'), end: false },
+const mainNav: NavItem[] = [
+	{
+		to: '/',
+		label: __('Dashboard', 'cart-rebound'),
+		icon: 'dashboard',
+		end: true,
+	},
+	{
+		to: '/carts',
+		label: __('Carts', 'cart-rebound'),
+		icon: 'carts',
+		end: false,
+	},
 	{
 		to: '/templates',
 		label: __('Templates', 'cart-rebound'),
+		icon: 'templates',
 		end: false,
 	},
-	{ to: '/logs', label: __('Log', 'cart-rebound'), end: false },
-	{ to: '/settings', label: __('Settings', 'cart-rebound'), end: false },
+	{
+		to: '/logs',
+		label: __('Log', 'cart-rebound'),
+		icon: 'log',
+		end: false,
+	},
+	{
+		to: '/settings',
+		label: __('Settings', 'cart-rebound'),
+		icon: 'settings',
+		end: false,
+	},
 ];
 
-const tabClass = ({ isActive }: { isActive: boolean }): string =>
-	isActive ? 'cr-tab is-active' : 'cr-tab';
+const helpNav: NavItem[] = [
+	{
+		to: '/support',
+		label: __('Docs & Support', 'cart-rebound'),
+		icon: 'support',
+		end: false,
+	},
+];
+
+const navClass = ({ isActive }: { isActive: boolean }): string =>
+	isActive ? 'cr-nav__link is-active' : 'cr-nav__link';
+
+const NavList = ({ items }: { items: NavItem[] }) => (
+	<ul className="cr-nav__list">
+		{items.map((item) => (
+			<li key={item.to}>
+				<AdminLink to={item.to} end={item.end} className={navClass}>
+					<NavIcon name={item.icon} />
+					{item.label}
+				</AdminLink>
+			</li>
+		))}
+	</ul>
+);
 
 const WIDE_ROUTES = ['/', '/carts', '/logs'];
 
@@ -32,18 +79,6 @@ const WIDE_ROUTES = ['/', '/carts', '/logs'];
 const REVIEW_ROUTES = ['/', '/carts'];
 
 const docs = window.CartRebound?.docs ?? {};
-
-const ExternalIcon = () => (
-	<svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-		<path
-			d="M9.5 3.5h3v3m0-3L7 9m-1-5H4.5a1 1 0 0 0-1 1v6.5a1 1 0 0 0 1 1H11a1 1 0 0 0 1-1V10"
-			stroke="currentColor"
-			strokeWidth="1.4"
-			strokeLinecap="round"
-			strokeLinejoin="round"
-		/>
-	</svg>
-);
 
 // WordPress sizes its sticky admin menu from a page height it measures only on load
 // and resize, so re-pin it whenever the app's own height changes.
@@ -76,11 +111,30 @@ const useRepinAdminMenu = () => {
 	return ref;
 };
 
+const useActiveNavInView = (pathname: string) => {
+	const ref = useRef<HTMLElement>(null);
+
+	useEffect(() => {
+		const nav = ref.current;
+		const active = nav?.querySelector<HTMLElement>('.is-active');
+
+		if (!nav || !active || nav.scrollWidth <= nav.clientWidth) {
+			return;
+		}
+
+		active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+	}, [pathname]);
+
+	return ref;
+};
+
 export const Layout = () => {
 	const { pathname } = useLocation();
 	const wide = WIDE_ROUTES.includes(pathname);
 	const appRef = useRepinAdminMenu();
-	const docsUrl = docs[pathname] ?? docs['/'];
+	const navRef = useActiveNavInView(pathname);
+	const docsUrl =
+		pathname === '/support' ? null : (docs[pathname] ?? docs['/']);
 
 	return (
 		<div ref={appRef} className="cr-app">
@@ -114,22 +168,20 @@ export const Layout = () => {
 				)}
 			</header>
 
-			<nav className="cr-tabs">
-				{tabs.map((tab) => (
-					<AdminLink
-						key={tab.to}
-						to={tab.to}
-						end={tab.end}
-						className={tabClass}
-					>
-						{tab.label}
-					</AdminLink>
-				))}
-			</nav>
+			<div className="cr-shell">
+				<nav
+					ref={navRef}
+					className="cr-nav"
+					aria-label={__('Cart Rebound', 'cart-rebound')}
+				>
+					<NavList items={mainNav} />
+					<NavList items={helpNav} />
+				</nav>
 
-			<div className={wide ? 'cr-page' : 'cr-page is-narrow'}>
-				<ReviewPrompt visible={REVIEW_ROUTES.includes(pathname)} />
-				<Outlet />
+				<div className={wide ? 'cr-page' : 'cr-page is-narrow'}>
+					<ReviewPrompt visible={REVIEW_ROUTES.includes(pathname)} />
+					<Outlet />
+				</div>
 			</div>
 		</div>
 	);

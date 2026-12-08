@@ -105,6 +105,7 @@ final class Menu {
 			self::SLUG . '-templates' => array( __( 'Templates', 'cart-rebound' ), '/templates' ),
 			self::SLUG . '-logs'      => array( __( 'Log', 'cart-rebound' ), '/logs' ),
 			self::SLUG . '-settings'  => array( __( 'Settings', 'cart-rebound' ), '/settings' ),
+			self::SLUG . '-support'   => array( __( 'Docs & Support', 'cart-rebound' ), '/support' ),
 		);
 
 		foreach ( $submenus as $slug => $meta ) {

@@ -9,6 +9,13 @@ declare global {
 		docs?: Record<string, string>;
 		theme?: { accent: string; ink: string };
 		reviewPrompt?: ReviewPrompt | null;
+		environment?: {
+			plugin: string;
+			wordpress: string;
+			woocommerce: string;
+			php: string;
+			site: string;
+		};
 		currency: {
 			code: string;
 			symbol: string;
