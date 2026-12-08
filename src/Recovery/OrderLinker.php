@@ -255,7 +255,8 @@ final class OrderLinker {
 
 		$row = CartSession::find( $cart_id );
 
-		if ( ! is_array( $row ) ) {
+		// The cart may since have moved on to another order; reversing this one must not touch that order's cart.
+		if ( ! is_array( $row ) || (int) ( $row['order_id'] ?? 0 ) !== $order_id ) {
 			return;
 		}
 
@@ -322,6 +323,10 @@ final class OrderLinker {
 		// Idempotent on paid states, not order_id: the id is stamped at order creation,
 		// so a pending-payment row still needs its paid transition here.
 		if ( ! is_array( $row ) || $this->already_converted( (string) ( $row['status'] ?? '' ) ) ) {
+			return;
+		}
+
+		if ( ! $this->belongs_to( $row, $order ) ) {
 			return;
 		}
 
@@ -452,6 +457,23 @@ final class OrderLinker {
 
 		$this->events->status_changed( $linked, (string) ( $row['status'] ?? '' ) );
 		$this->events->order_linked( $linked, $order );
+	}
+
+	/**
+	 * Whether a cart row is free for an order or already linked to it.
+	 *
+	 * A late payment for an earlier order must not take over a cart now pending for another.
+	 *
+	 * @since 1.2.1
+	 *
+	 * @param array<string, mixed> $row   The cart row.
+	 * @param WC_Order             $order The order.
+	 * @return bool
+	 */
+	private function belongs_to( array $row, WC_Order $order ): bool {
+		$linked = (int) ( $row['order_id'] ?? 0 );
+
+		return 0 === $linked || $linked === $order->get_id();
 	}
 
 	/**
