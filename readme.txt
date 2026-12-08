@@ -510,6 +510,7 @@ The admin screens also use protected REST endpoints under the `cart-rebound/v1` 
 
 * The Cart Rebound screens now have a sidebar menu in place of the tabs along the top. On smaller screens it becomes a row above the page.
 * A new Docs & Support page links to every documentation article and opens an email to support@cart-rebound.com with your Cart Rebound, WooCommerce, WordPress and PHP versions filled in.
+* The Support link on the Plugins screen now opens an email to support@cart-rebound.com.
 
 **Fixed**
 
