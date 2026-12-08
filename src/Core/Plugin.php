@@ -80,6 +80,8 @@ final class Plugin {
 	/**
 	 * Run on plugin uninstall.
 	 *
+	 * On multisite every site keeps its own tables, options and jobs, so each one is cleaned.
+	 *
 	 * @since 0.1.0
 	 *
 	 * @return void
@@ -87,6 +89,39 @@ final class Plugin {
 	public static function uninstall(): void {
 		$app = Application::get_instance();
 
+		if ( ! is_multisite() ) {
+			self::uninstall_site( $app );
+
+			return;
+		}
+
+		$site_ids = get_sites(
+			array(
+				'fields' => 'ids',
+				'number' => 0,
+			)
+		);
+
+		foreach ( $site_ids as $site_id ) {
+			switch_to_blog( (int) $site_id );
+
+			try {
+				self::uninstall_site( $app );
+			} finally {
+				restore_current_blog();
+			}
+		}
+	}
+
+	/**
+	 * Remove the current site's jobs, tables and options.
+	 *
+	 * @since 1.2.1
+	 *
+	 * @param Application $app Application container.
+	 * @return void
+	 */
+	private static function uninstall_site( Application $app ): void {
 		self::clear_scheduled_actions( $app );
 
 		$app->make( Migrator::class )->rollback();
@@ -105,8 +140,15 @@ final class Plugin {
 			delete_option( $option );
 		}
 
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- transients with per-visitor names cannot be deleted one by one.
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s OR option_name LIKE %s', $wpdb->options, $wpdb->esc_like( '_transient_cart_rebound_' ) . '%', $wpdb->esc_like( '_transient_timeout_cart_rebound_' ) . '%' ) );
+
 		/**
 		 * Fires after CartRebound has finished its uninstall routine.
+		 *
+		 * On multisite it fires once per site, while that site is switched to.
 		 *
 		 * @since 0.1.0
 		 *

@@ -30,8 +30,8 @@ use WP_User;
 
 /**
  * Binds every plugin service as a singleton and wires the cross-cutting
- * WooCommerce concerns (HPOS compatibility and merging a guest cart into the
- * user identity on login).
+ * WooCommerce concerns (HPOS compatibility, merging a guest cart into the
+ * user identity on login, and dropping the tracking cookie on logout).
  *
  * @since 0.1.0
  */
@@ -76,6 +76,7 @@ final class CartReboundServiceProvider extends ServiceProvider {
 	public function boot(): void {
 		add_action( 'before_woocommerce_init', array( $this, 'declare_hpos_compatibility' ) );
 		add_action( 'wp_login', array( $this, 'merge_guest_cart_on_login' ), 10, 2 );
+		add_action( 'wp_logout', array( $this, 'forget_cart_on_logout' ) );
 	}
 
 	/**
@@ -106,5 +107,16 @@ final class CartReboundServiceProvider extends ServiceProvider {
 		}
 
 		$this->app->make( SessionManager::class )->merge_guest_into_user( (int) $user->ID );
+	}
+
+	/**
+	 * Drop the visitor's tracking cookie on logout so a shared browser starts a fresh cart.
+	 *
+	 * @since 1.2.1
+	 *
+	 * @return void
+	 */
+	public function forget_cart_on_logout(): void {
+		$this->app->make( SessionManager::class )->forget_on_logout();
 	}
 }

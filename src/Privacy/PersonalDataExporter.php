@@ -112,7 +112,7 @@ final class PersonalDataExporter {
 	}
 
 	/**
-	 * Export activity logs associated with carts for an email address.
+	 * Export activity logs associated with carts for an email address, or naming it.
 	 *
 	 * @since 0.1.0
 	 *
@@ -134,13 +134,15 @@ final class PersonalDataExporter {
 		$limit          = self::BATCH_SIZE + 1;
 		$offset         = $this->offset( $page );
 		$user_id        = $this->user_id_for_email( $email );
+		$mentions       = '%' . $wpdb->esc_like( $email ) . '%';
 
+		// Log messages can name an address the cart no longer carries, so match the message text too.
 		if ( $user_id > 0 ) {
-			$sql      = 'SELECT logs.* FROM %i AS logs INNER JOIN %i AS sessions ON logs.cart_id = sessions.id WHERE (sessions.email = %s OR sessions.user_id = %d) ORDER BY logs.id ASC LIMIT %d OFFSET %d';
-			$bindings = array( $logs_table, $sessions_table, $email, $user_id, $limit, $offset );
+			$sql      = 'SELECT logs.*, (sessions.email = %s OR sessions.user_id = %d) AS cart_match FROM %i AS logs LEFT JOIN %i AS sessions ON logs.cart_id = sessions.id WHERE (sessions.email = %s OR sessions.user_id = %d OR logs.message LIKE %s) ORDER BY logs.id ASC LIMIT %d OFFSET %d';
+			$bindings = array( $email, $user_id, $logs_table, $sessions_table, $email, $user_id, $mentions, $limit, $offset );
 		} else {
-			$sql      = 'SELECT logs.* FROM %i AS logs INNER JOIN %i AS sessions ON logs.cart_id = sessions.id WHERE sessions.email = %s ORDER BY logs.id ASC LIMIT %d OFFSET %d';
-			$bindings = array( $logs_table, $sessions_table, $email, $limit, $offset );
+			$sql      = 'SELECT logs.*, (sessions.email = %s) AS cart_match FROM %i AS logs LEFT JOIN %i AS sessions ON logs.cart_id = sessions.id WHERE (sessions.email = %s OR logs.message LIKE %s) ORDER BY logs.id ASC LIMIT %d OFFSET %d';
+			$bindings = array( $email, $logs_table, $sessions_table, $email, $mentions, $limit, $offset );
 		}
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- SQL is assembled from the two literal prepared templates above.
@@ -152,10 +154,38 @@ final class PersonalDataExporter {
 		$done = count( $rows ) <= self::BATCH_SIZE;
 		$rows = array_slice( $rows, 0, self::BATCH_SIZE );
 
+		$rows = array_filter(
+			$rows,
+			static function ( array $row ) use ( $email ): bool {
+				return ! empty( $row['cart_match'] ) || self::mentions( (string) ( $row['message'] ?? '' ), $email );
+			}
+		);
+
 		return array(
-			'data' => array_map( array( $this, 'export_log' ), $rows ),
+			'data' => array_values( array_map( array( $this, 'export_log' ), $rows ) ),
 			'done' => $done,
 		);
+	}
+
+	/**
+	 * Whether a log message names an email address as a whole address, not inside a longer one.
+	 *
+	 * Keeps a request for bob@example.com from pulling in a log about jimbob@example.com.
+	 *
+	 * @since 1.2.1
+	 *
+	 * @param string $message Log message.
+	 * @param string $email   Validated email address.
+	 * @return bool
+	 */
+	public static function mentions( string $message, string $email ): bool {
+		if ( '' === $email ) {
+			return false;
+		}
+
+		$pattern = '/(?<![A-Za-z0-9._%+\-])' . preg_quote( $email, '/' ) . '(?![A-Za-z0-9\-]|\.[A-Za-z0-9])/i';
+
+		return 1 === preg_match( $pattern, $message );
 	}
 
 	/**

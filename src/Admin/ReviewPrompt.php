@@ -289,7 +289,6 @@ final class ReviewPrompt {
 				}
 
 				if ( self::CHOICE_LATER === $choice ) {
-					// Nothing has been asked yet, so there is nothing to put off.
 					if ( self::STATUS_IDLE === $state['status'] ) {
 						return null;
 					}

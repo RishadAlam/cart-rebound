@@ -163,6 +163,30 @@ final class SessionManager {
 	}
 
 	/**
+	 * Forget the visitor's tracking session when they log out.
+	 *
+	 * The cookie outlives the login, so without this the next person on a shared browser would
+	 * keep writing to the previous user's cart row.
+	 *
+	 * @since 1.2.1
+	 *
+	 * @return void
+	 */
+	public function forget_on_logout(): void {
+		unset( $_COOKIE[ self::COOKIE ] );
+
+		$wc = $this->woocommerce();
+
+		if ( null !== $wc ) {
+			$wc->session->set( self::WC_SESSION_KEY, null );
+		}
+
+		if ( ! headers_sent() ) {
+			setcookie( self::COOKIE, '', $this->cookie_options( time() - DAY_IN_SECONDS ) );
+		}
+	}
+
+	/**
 	 * Resolve or create the plugin-specific key stored in WooCommerce's session.
 	 *
 	 * @since 0.1.0

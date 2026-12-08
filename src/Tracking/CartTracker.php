@@ -13,6 +13,7 @@ defined( 'ABSPATH' ) || exit;
 
 use CartRebound\Events\EventDispatcher;
 use CartRebound\Models\CartSession;
+use CartRebound\Recovery\RecoveryLink;
 use CartRebound\Support\Settings;
 use WC_Product;
 
@@ -22,6 +23,38 @@ use WC_Product;
  * @since 0.1.0
  */
 final class CartTracker {
+
+	/**
+	 * Transient prefix for the per-IP capture counter.
+	 *
+	 * @since 1.2.1
+	 * @var string
+	 */
+	private const IP_BUCKET = 'cart_rebound_capture_ip_';
+
+	/**
+	 * Transient prefix for the per-email list of carts the address was attached to.
+	 *
+	 * @since 1.2.1
+	 * @var string
+	 */
+	private const EMAIL_BUCKET = 'cart_rebound_capture_email_';
+
+	/**
+	 * New email addresses one IP may attach to carts per hour, before filtering.
+	 *
+	 * @since 1.2.1
+	 * @var int
+	 */
+	private const DEFAULT_IP_LIMIT = 20;
+
+	/**
+	 * Carts one email address may be attached to per day, before filtering.
+	 *
+	 * @since 1.2.1
+	 * @var int
+	 */
+	private const DEFAULT_EMAIL_LIMIT = 3;
 
 	/**
 	 * Session key resolver.
@@ -151,13 +184,24 @@ final class CartTracker {
 			return;
 		}
 
+		$cart_id        = (int) ( $existing['id'] ?? 0 );
 		$captured_email = (string) ( $data['email'] ?? '' );
 		$stored_email   = (string) ( $existing['email'] ?? '' );
 		$email_changed  = '' !== $captured_email && $captured_email !== $stored_email;
 
+		// Unknown visitors can post any address, so cap how often one is attached; the caller still reports success.
+		if ( $email_changed && ! $this->admit_email( $cart_id, $captured_email ) ) {
+			unset( $data['email'] );
+			$email_changed = false;
+		}
+
+		if ( array() === $data ) {
+			return;
+		}
+
 		$data['last_activity'] = gmdate( 'Y-m-d H:i:s' );
 
-		CartSession::update( (int) ( $existing['id'] ?? 0 ), $data );
+		CartSession::update( $cart_id, $data );
 
 		if ( $email_changed ) {
 			$this->events->captured( array_merge( $existing, $data ) );
@@ -222,7 +266,7 @@ final class CartTracker {
 				'session_key'    => $key,
 				'user_id'        => get_current_user_id(),
 				'status'         => CartSession::STATUS_ACTIVE,
-				'recovery_token' => wp_generate_password( 32, false ),
+				'recovery_token' => RecoveryLink::generate_token(),
 				'created_at'     => $now,
 				'last_activity'  => $now,
 			)
@@ -340,12 +384,227 @@ final class CartTracker {
 		}
 
 		foreach ( array( 'first_name', 'last_name', 'phone' ) as $field ) {
-			if ( isset( $fields[ $field ] ) && '' !== (string) $fields[ $field ] ) {
-				$out[ $field ] = sanitize_text_field( (string) $fields[ $field ] );
+			if ( ! isset( $fields[ $field ] ) || '' === (string) $fields[ $field ] ) {
+				continue;
+			}
+
+			$value = sanitize_text_field( (string) $fields[ $field ] );
+
+			if ( 'phone' !== $field ) {
+				$value = $this->strip_links( $value );
+			}
+
+			if ( '' !== $value ) {
+				$out[ $field ] = $value;
 			}
 		}
 
 		return $out;
+	}
+
+	/**
+	 * Remove anything that looks like a link from a name, which emails print as text.
+	 *
+	 * @since 1.2.1
+	 *
+	 * @param string $value Sanitised name.
+	 * @return string
+	 */
+	private function strip_links( string $value ): string {
+		$stripped = preg_replace(
+			array(
+				'~[a-z][a-z0-9+.\-]*://\S*~i',
+				'~\bwww\.\S*~i',
+				'~\b(?:[a-z0-9](?:[a-z0-9\-]*[a-z0-9])?\.)+[a-z]{2,}[/:?#]\S*~i',
+				// A bare domain counts only with a lowercase TLD, so names such as "St.Clair" or "Mr.Bean" survive.
+				'~\b(?i:(?:[a-z0-9](?:[a-z0-9\-]*[a-z0-9])?\.)+)[a-z]{2,}\b~',
+				'~\b(?:[a-z0-9](?:[a-z0-9\-]*[a-z0-9])?\.)+(?:com|net|org|info|biz|io|co|xyz|top|site|online|shop|store|app|club|link|click|live|ru|cn)(?:\.[a-z]{2})?\b~i',
+			),
+			' ',
+			$value
+		);
+
+		return trim( (string) preg_replace( '~\s+~', ' ', (string) $stripped ) );
+	}
+
+	/**
+	 * Whether a newly captured email may be attached to a cart, counting it when it may.
+	 *
+	 * @since 1.2.1
+	 *
+	 * @param int    $cart_id Cart row id.
+	 * @param string $email   Validated email address.
+	 * @return bool
+	 */
+	private function admit_email( int $cart_id, string $email ): bool {
+		// Signed-in shoppers skip the IP cap: behind a proxy that hides visitor IPs it would otherwise stop capture store-wide.
+		$ip_limit    = get_current_user_id() > 0 ? 0 : $this->capture_rate_limit( self::DEFAULT_IP_LIMIT );
+		$email_limit = $this->capture_email_limit( self::DEFAULT_EMAIL_LIMIT, $email );
+		$member      = (string) $cart_id;
+		$email_key   = self::EMAIL_BUCKET . $this->bucket_hash( 'email|' . strtolower( $email ) );
+		$carts       = $email_limit > 0 ? $this->bucket( $email_key ) : null;
+		$new_cart    = null !== $carts && ! in_array( $member, $carts['members'], true );
+
+		if ( null !== $carts && $new_cart && count( $carts['members'] ) >= $email_limit ) {
+			return false;
+		}
+
+		if ( $ip_limit > 0 ) {
+			$ip_key = self::IP_BUCKET . $this->bucket_hash( 'ip|' . $this->client_ip() );
+			$ip     = $this->bucket( $ip_key );
+
+			if ( count( $ip['members'] ) >= $ip_limit ) {
+				return false;
+			}
+
+			$ip['members'][] = $member . '|' . $this->bucket_hash( $email );
+			$this->save_bucket( $ip_key, $ip, HOUR_IN_SECONDS );
+		}
+
+		if ( null !== $carts && $new_cart ) {
+			$carts['members'][] = $member;
+			$this->save_bucket( $email_key, $carts, DAY_IN_SECONDS );
+		}
+
+		return true;
+	}
+
+	/**
+	 * Read a rate-limit bucket.
+	 *
+	 * @since 1.2.1
+	 *
+	 * @param string $key Transient name.
+	 * @return array{started: int, members: array<int, string>}
+	 */
+	private function bucket( string $key ): array {
+		$stored = get_transient( $key );
+
+		if ( ! is_array( $stored ) || ! isset( $stored['started'], $stored['members'] ) || ! is_array( $stored['members'] ) ) {
+			return array(
+				'started' => time(),
+				'members' => array(),
+			);
+		}
+
+		return array(
+			'started' => (int) $stored['started'],
+			'members' => array_values( array_map( 'strval', $stored['members'] ) ),
+		);
+	}
+
+	/**
+	 * Save a rate-limit bucket until the end of the window it opened.
+	 *
+	 * @since 1.2.1
+	 *
+	 * @param string                                           $key    Transient name.
+	 * @param array{started: int, members: array<int, string>} $bucket Bucket to store.
+	 * @param int                                              $window Window length in seconds.
+	 * @return void
+	 */
+	private function save_bucket( string $key, array $bucket, int $window ): void {
+		set_transient( $key, $bucket, max( 1, $bucket['started'] + $window - time() ) );
+	}
+
+	/**
+	 * Salted hash naming a rate-limit bucket, so no raw IP or email address is stored.
+	 *
+	 * @since 1.2.1
+	 *
+	 * @param string $value Value to hash.
+	 * @return string
+	 */
+	private function bucket_hash( string $value ): string {
+		return substr( hash_hmac( 'sha256', $value, wp_salt( 'nonce' ) ), 0, 32 );
+	}
+
+	/**
+	 * The connecting client's IP address.
+	 *
+	 * Forwarded-for headers are ignored because a visitor can set them to dodge the limit.
+	 *
+	 * @since 1.2.1
+	 *
+	 * @return string
+	 */
+	private function client_ip(): string {
+		$remote = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+		$ip     = false !== filter_var( $remote, FILTER_VALIDATE_IP ) ? $remote : '';
+
+		return $this->capture_client_ip( $ip );
+	}
+
+	/**
+	 * How many new email addresses one IP address may attach to tracked carts per hour.
+	 *
+	 * @since 1.2.1
+	 *
+	 * @param int $limit Cart Rebound's default.
+	 * @return int Zero turns the limit off.
+	 */
+	private function capture_rate_limit( int $limit ): int {
+		/**
+		 * Filters how many new email addresses one IP address may attach to tracked carts per hour.
+		 *
+		 * Further addresses from that IP are ignored until the hour is over. Return 0 to turn the limit off.
+		 *
+		 * @since 1.2.1
+		 *
+		 * @param int $limit Addresses per IP address per hour.
+		 */
+		$filtered = apply_filters( 'cart_rebound_capture_rate_limit', $limit );
+
+		return is_numeric( $filtered ) ? max( 0, (int) $filtered ) : $limit;
+	}
+
+	/**
+	 * How many tracked carts one email address may be attached to per day.
+	 *
+	 * @since 1.2.1
+	 *
+	 * @param int    $limit Cart Rebound's default.
+	 * @param string $email The captured email address.
+	 * @return int Zero turns the limit off.
+	 */
+	private function capture_email_limit( int $limit, string $email ): int {
+		/**
+		 * Filters how many tracked carts one email address may be attached to per day.
+		 *
+		 * Stops a stranger from typing someone else's address into many carts so the store emails
+		 * them repeatedly. Return 0 to turn the limit off.
+		 *
+		 * @since 1.2.1
+		 *
+		 * @param int    $limit Carts per email address per day.
+		 * @param string $email The captured email address.
+		 */
+		$filtered = apply_filters( 'cart_rebound_capture_email_limit', $limit, $email );
+
+		return is_numeric( $filtered ) ? max( 0, (int) $filtered ) : $limit;
+	}
+
+	/**
+	 * The client IP address the capture rate limit counts against.
+	 *
+	 * @since 1.2.1
+	 *
+	 * @param string $ip The connecting address (REMOTE_ADDR), or an empty string.
+	 * @return string
+	 */
+	private function capture_client_ip( string $ip ): string {
+		/**
+		 * Filters the client IP address the capture rate limit counts against.
+		 *
+		 * Sites behind a proxy or CDN can return the visitor address their proxy reports.
+		 *
+		 * @since 1.2.1
+		 *
+		 * @param string $ip The connecting address (REMOTE_ADDR), or an empty string.
+		 */
+		$filtered = apply_filters( 'cart_rebound_capture_client_ip', $ip );
+
+		return is_string( $filtered ) && false !== filter_var( $filtered, FILTER_VALIDATE_IP ) ? $filtered : $ip;
 	}
 
 	/**

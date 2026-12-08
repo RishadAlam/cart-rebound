@@ -103,6 +103,7 @@ final class PrivacyTest extends TestCase {
 				'level'      => 'info',
 				'event'      => 'email_sent',
 				'message'    => 'Recovery email sent.',
+				'cart_match' => '1',
 			),
 		);
 
@@ -112,17 +113,81 @@ final class PrivacyTest extends TestCase {
 		$this->assertSame( 'cart-rebound-log-8', $result['data'][0]['item_id'] );
 
 		$call = $this->wpdb->prepared[0];
-		$this->assertStringContainsString( 'INNER JOIN %i AS sessions', $call['query'] );
+		$this->assertStringContainsString( 'LEFT JOIN %i AS sessions', $call['query'] );
+		$this->assertStringContainsString( 'logs.message LIKE %s', $call['query'] );
 		$this->assertSame(
 			array(
+				'shopper@example.com',
 				'wp_cart_rebound_logs',
 				'wp_cart_rebound_sessions',
 				'shopper@example.com',
+				'%shopper@example.com%',
 				21,
 				20,
 			),
 			$call['args']
 		);
+	}
+
+	public function test_log_export_includes_logs_naming_the_address_on_another_cart(): void {
+		$this->wpdb->results_queue[] = array(
+			array(
+				'id'         => 9,
+				'cart_id'    => 4,
+				'message'    => 'Recovery email sent to shopper@example.com.',
+				'cart_match' => '0',
+			),
+			array(
+				'id'         => 10,
+				'cart_id'    => 5,
+				'message'    => 'Recovery email sent to topshopper@example.com.',
+				'cart_match' => null,
+			),
+			array(
+				'id'         => 11,
+				'cart_id'    => 6,
+				'message'    => 'Recovery email sent to shopper@example.com.au.',
+				'cart_match' => '0',
+			),
+		);
+
+		$result = ( new PersonalDataExporter() )->export_logs( 'shopper@example.com', 1 );
+
+		$this->assertSame( array( 'cart-rebound-log-9' ), array_column( $result['data'], 'item_id' ) );
+	}
+
+	public function test_log_mention_escapes_like_wildcards(): void {
+		( new PersonalDataExporter() )->export_logs( 'first_last%@example.com', 1 );
+
+		$this->assertContains( '%first\\_last\\%@example.com%', $this->wpdb->prepared[0]['args'] );
+	}
+
+	public function test_eraser_deletes_logs_naming_the_address_when_no_cart_matches(): void {
+		$this->wpdb->results_queue[] = array();
+		$this->wpdb->results_queue[] = array(
+			array(
+				'id'      => 30,
+				'message' => 'Recovery email sent to shopper@example.com.',
+			),
+			array(
+				'id'      => 31,
+				'message' => 'Recovery email sent to topshopper@example.com.',
+			),
+		);
+		$this->wpdb->affected_queue = array( 1 );
+
+		$result = ( new PersonalDataEraser( new CartDataCleaner( new Scheduler() ) ) )->erase( 'shopper@example.com', 1 );
+
+		$this->assertTrue( $result['items_removed'] );
+		$this->assertTrue( $result['done'] );
+
+		$lookup = $this->wpdb->prepared[1];
+		$this->assertSame( 'SELECT id, message FROM %i WHERE message LIKE %s', $lookup['query'] );
+		$this->assertSame( array( 'wp_cart_rebound_logs', '%shopper@example.com%' ), $lookup['args'] );
+
+		$delete = $this->wpdb->prepared[2];
+		$this->assertStringStartsWith( 'DELETE FROM %i', $delete['query'] );
+		$this->assertSame( array( 'wp_cart_rebound_logs', 'id', 30 ), $delete['args'] );
 	}
 
 	public function test_eraser_removes_associated_logs_before_cart_sessions(): void {
@@ -229,10 +294,10 @@ class PrivacyWpdb {
 	/** @var array<int, int> */
 	public $affected_queue = array();
 
-	public function prepare( $query, $args = array() ) {
+	public function prepare( $query, ...$args ) {
 		$this->prepared[] = array(
 			'query' => $query,
-			'args'  => is_array( $args ) ? $args : array( $args ),
+			'args'  => ( isset( $args[0] ) && is_array( $args[0] ) ) ? $args[0] : $args,
 		);
 
 		return $query;
@@ -248,5 +313,9 @@ class PrivacyWpdb {
 
 	public function query( $query ) {
 		return array_shift( $this->affected_queue ) ?? 0;
+	}
+
+	public function esc_like( $text ) {
+		return addcslashes( $text, '_%\\' );
 	}
 }

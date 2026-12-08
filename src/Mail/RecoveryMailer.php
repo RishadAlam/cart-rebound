@@ -751,13 +751,29 @@ final class RecoveryMailer {
 			'{abandoned_on}'    => $this->abandoned_on( $row ),
 			'{checkout_url}'    => $checkout_url,
 			'{recovery_url}'    => $this->links->url( $token ),
-			'{unsubscribe_url}' => $this->links->unsubscribe_url( $token ),
+			'{unsubscribe_url}' => $this->unsubscribe_link( $row ),
 			'{coupon_code}'     => (string) ( $template['coupon'] ?? '' ),
 			'{store_name}'      => wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES ),
 			'{store_url}'       => home_url( '/' ),
 			'{store_email}'     => $this->store_email(),
 			'{manager_name}'    => $this->manager_name(),
 			'{current_year}'    => (string) wp_date( 'Y' ),
+		);
+	}
+
+	/**
+	 * The unsubscribe URL for a cart, built from its id so it survives the recovery token being rotated.
+	 *
+	 * @since 1.2.1
+	 *
+	 * @param array<string, mixed> $row The cart row (the sample row for previews has no id).
+	 * @return string
+	 */
+	private function unsubscribe_link( array $row ): string {
+		$cart_id = (int) ( $row['id'] ?? 0 );
+
+		return $this->links->unsubscribe_url(
+			$cart_id > 0 ? $this->links->unsubscribe_token( $cart_id ) : (string) ( $row['recovery_token'] ?? '' )
 		);
 	}
 
@@ -946,7 +962,7 @@ final class RecoveryMailer {
 	private function dispatch( string $email, array $row, array $template ): bool {
 		$subject = $this->subject( $template, $row );
 		$body    = $this->build_body( $row, $template );
-		$headers = $this->headers( $template, $this->links->unsubscribe_url( (string) ( $row['recovery_token'] ?? '' ) ) );
+		$headers = $this->headers( $template, $this->unsubscribe_link( $row ) );
 
 		$this->last_error = __( 'WordPress could not send the email. Check the site SMTP or mail transport configuration and try again.', 'cart-rebound' );
 		add_filter( 'wp_mail_content_type', array( $this, 'html_content_type' ) );

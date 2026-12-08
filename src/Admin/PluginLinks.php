@@ -34,11 +34,11 @@ final class PluginLinks {
 	public const DOCS_URL = 'https://cart-rebound.com/docs/quick-start';
 
 	/**
-	 * WordPress.org support forum.
+	 * Support email address.
 	 *
 	 * @var string
 	 */
-	public const SUPPORT_URL = 'https://wordpress.org/support/plugin/cart-rebound/';
+	public const SUPPORT_EMAIL = 'support@cart-rebound.com';
 
 	/**
 	 * Where bugs and feature requests are filed.
@@ -106,15 +106,20 @@ final class PluginLinks {
 
 		$extra = array(
 			'docs'     => array( self::DOCS_URL, __( 'Documentation', 'cart-rebound' ) ),
-			'support'  => array( self::SUPPORT_URL, __( 'Support', 'cart-rebound' ) ),
+			'support'  => array( 'mailto:' . self::SUPPORT_EMAIL, __( 'Support', 'cart-rebound' ) ),
 			'requests' => array( self::ISSUES_URL, __( 'Feature requests', 'cart-rebound' ) ),
 			'review'   => array( ReviewPrompt::REVIEW_URL, __( 'Rate Cart Rebound', 'cart-rebound' ) ),
 		);
 
 		foreach ( $extra as $key => $link ) {
+			$new_tab = 0 !== strpos( $link[0], 'mailto:' )
+				? ' target="_blank" rel="noopener noreferrer"'
+				: '';
+
 			$links[ $key ] = sprintf(
-				'<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>',
+				'<a href="%s"%s>%s</a>',
 				esc_url( $link[0] ),
+				$new_tab,
 				esc_html( $link[1] )
 			);
 		}

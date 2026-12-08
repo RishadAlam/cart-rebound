@@ -196,6 +196,13 @@ final class AssetServiceProvider extends ServiceProvider {
 			'docs'         => $this->app->make( PluginLinks::class )->route_docs(),
 			'theme'        => Branding::colors(),
 			'reviewPrompt' => $this->app->make( ReviewPrompt::class )->for_admin(),
+			'environment'  => array(
+				'plugin'      => defined( 'CART_REBOUND_VERSION' ) ? CART_REBOUND_VERSION : '',
+				'wordpress'   => (string) get_bloginfo( 'version' ),
+				'woocommerce' => defined( 'WC_VERSION' ) ? (string) WC_VERSION : '',
+				'php'         => PHP_VERSION,
+				'site'        => home_url( '/' ),
+			),
 			'currency'     => array(
 				'code'              => $currency,
 				'symbol'            => function_exists( 'get_woocommerce_currency_symbol' )

@@ -13,10 +13,11 @@ defined( 'ABSPATH' ) || exit;
 
 use CartRebound\Data\CartDataCleaner;
 use CartRebound\Models\CartSession;
+use CartRebound\Models\LogEntry;
 use CartRebound\Models\Unsubscribe;
 
 /**
- * Erases cart sessions and their associated logs by shopper email address.
+ * Erases cart sessions, their associated logs and logs naming the shopper, by email address.
  *
  * @since 0.1.0
  */
@@ -94,7 +95,9 @@ final class PersonalDataEraser {
 		);
 
 		if ( array() === $ids ) {
-			return $this->response( false, Unsubscribe::is_suppressed( $email ), $this->retention_notice( $email ), true );
+			$logs_removed = $this->erase_mentioning_logs( $email );
+
+			return $this->response( $logs_removed > 0, Unsubscribe::is_suppressed( $email ), $this->retention_notice( $email ), true );
 		}
 
 		$result  = $this->cleaner->delete( $ids );
@@ -112,12 +115,50 @@ final class PersonalDataEraser {
 		$remaining = $this->count_remaining( $email, $user_id );
 		$done      = 0 === $remaining;
 
+		if ( $done && $this->erase_mentioning_logs( $email ) > 0 ) {
+			$removed = true;
+		}
+
 		return $this->response(
 			$removed,
 			$done && Unsubscribe::is_suppressed( $email ),
 			$done ? $this->retention_notice( $email ) : array(),
 			$done
 		);
+	}
+
+	/**
+	 * Delete activity logs whose message names the address, whichever cart they belong to.
+	 *
+	 * @since 1.2.1
+	 *
+	 * @param string $email Validated email address.
+	 * @return int Number of log rows deleted.
+	 */
+	private function erase_mentioning_logs( string $email ): int {
+		global $wpdb;
+
+		$table = ( new LogEntry() )->get_table();
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- custom-table privacy erasure.
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT id, message FROM %i WHERE message LIKE %s', $table, '%' . $wpdb->esc_like( $email ) . '%' ), ARRAY_A );
+		$rows = is_array( $rows ) ? $rows : array();
+
+		$ids = array();
+
+		foreach ( $rows as $row ) {
+			if ( is_array( $row ) && PersonalDataExporter::mentions( (string) ( $row['message'] ?? '' ), $email ) ) {
+				$ids[] = (int) ( $row['id'] ?? 0 );
+			}
+		}
+
+		$deleted = 0;
+
+		foreach ( array_chunk( $ids, 100 ) as $chunk ) {
+			$deleted += LogEntry::query()->where_in( 'id', $chunk )->delete_where();
+		}
+
+		return $deleted;
 	}
 
 	/**
