@@ -415,7 +415,10 @@ final class CartTracker {
 			array(
 				'~[a-z][a-z0-9+.\-]*://\S*~i',
 				'~\bwww\.\S*~i',
-				'~\b(?:[a-z0-9](?:[a-z0-9\-]*[a-z0-9])?\.)+[a-z]{2,}\b(?:[/:?#]\S*)?~i',
+				'~\b(?:[a-z0-9](?:[a-z0-9\-]*[a-z0-9])?\.)+[a-z]{2,}[/:?#]\S*~i',
+				// A bare domain counts only with a lowercase TLD, so names such as "St.Clair" or "Mr.Bean" survive.
+				'~\b(?i:(?:[a-z0-9](?:[a-z0-9\-]*[a-z0-9])?\.)+)[a-z]{2,}\b~',
+				'~\b(?:[a-z0-9](?:[a-z0-9\-]*[a-z0-9])?\.)+(?:com|net|org|info|biz|io|co|xyz|top|site|online|shop|store|app|club|link|click|live|ru|cn)(?:\.[a-z]{2})?\b~i',
 			),
 			' ',
 			$value
@@ -434,28 +437,31 @@ final class CartTracker {
 	 * @return bool
 	 */
 	private function admit_email( int $cart_id, string $email ): bool {
-		$ip_limit    = $this->capture_rate_limit( self::DEFAULT_IP_LIMIT );
+		// Signed-in shoppers skip the IP cap: behind a proxy that hides visitor IPs it would otherwise stop capture store-wide.
+		$ip_limit    = get_current_user_id() > 0 ? 0 : $this->capture_rate_limit( self::DEFAULT_IP_LIMIT );
 		$email_limit = $this->capture_email_limit( self::DEFAULT_EMAIL_LIMIT, $email );
+		$member      = (string) $cart_id;
+		$email_key   = self::EMAIL_BUCKET . $this->bucket_hash( 'email|' . strtolower( $email ) );
+		$carts       = $email_limit > 0 ? $this->bucket( $email_key ) : null;
+		$new_cart    = null !== $carts && ! in_array( $member, $carts['members'], true );
 
-		$ip_key    = self::IP_BUCKET . $this->bucket_hash( 'ip|' . $this->client_ip() );
-		$email_key = self::EMAIL_BUCKET . $this->bucket_hash( 'email|' . strtolower( $email ) );
-		$ip        = $this->bucket( $ip_key );
-		$carts     = $this->bucket( $email_key );
-		$member    = (string) $cart_id;
-		$known     = in_array( $member, $carts['members'], true );
-
-		if ( ! $known && $email_limit > 0 && count( $carts['members'] ) >= $email_limit ) {
+		if ( null !== $carts && $new_cart && count( $carts['members'] ) >= $email_limit ) {
 			return false;
 		}
 
-		if ( $ip_limit > 0 && count( $ip['members'] ) >= $ip_limit ) {
-			return false;
+		if ( $ip_limit > 0 ) {
+			$ip_key = self::IP_BUCKET . $this->bucket_hash( 'ip|' . $this->client_ip() );
+			$ip     = $this->bucket( $ip_key );
+
+			if ( count( $ip['members'] ) >= $ip_limit ) {
+				return false;
+			}
+
+			$ip['members'][] = $member . '|' . $this->bucket_hash( $email );
+			$this->save_bucket( $ip_key, $ip, HOUR_IN_SECONDS );
 		}
 
-		$ip['members'][] = $member . '|' . $this->bucket_hash( $email );
-		$this->save_bucket( $ip_key, $ip, HOUR_IN_SECONDS );
-
-		if ( ! $known ) {
+		if ( null !== $carts && $new_cart ) {
 			$carts['members'][] = $member;
 			$this->save_bucket( $email_key, $carts, DAY_IN_SECONDS );
 		}

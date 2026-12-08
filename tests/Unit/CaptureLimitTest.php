@@ -126,6 +126,29 @@ final class CaptureLimitTest extends TestCase {
 		$this->assertSame( array( 'first_name' ), array_values( array_diff( array_keys( $this->wpdb->updated['data'] ), array( 'last_activity' ) ) ) );
 	}
 
+	public function test_a_limit_turned_off_keeps_no_bucket(): void {
+		Filters\expectApplied( 'cart_rebound_capture_rate_limit' )->andReturn( 0 );
+		Filters\expectApplied( 'cart_rebound_capture_email_limit' )->andReturn( 0 );
+
+		$this->capture_on_cart( 1, array( 'email' => 'shopper@example.com' ) );
+
+		$this->assertSame( 'shopper@example.com', $this->wpdb->updated['data']['email'] ?? null );
+		$this->assertSame( array(), $this->transients );
+	}
+
+	public function test_signed_in_shoppers_skip_the_ip_limit(): void {
+		Functions\when( 'get_current_user_id' )->justReturn( 9 );
+		Filters\expectApplied( 'cart_rebound_capture_rate_limit' )->never();
+
+		for ( $cart = 1; $cart <= 3; ++$cart ) {
+			$this->capture_on_cart( $cart, array( 'email' => "shopper{$cart}@example.com" ) );
+
+			$this->assertSame( "shopper{$cart}@example.com", $this->wpdb->updated['data']['email'] ?? null, "cart {$cart}" );
+		}
+
+		$this->assertCount( 3, $this->transients );
+	}
+
 	public function test_rate_limit_buckets_store_no_raw_ip_or_email(): void {
 		$this->capture_on_cart( 1, array( 'email' => 'shopper@example.com' ) );
 
@@ -170,6 +193,10 @@ final class CaptureLimitTest extends TestCase {
 			'domain + path' => array( 'Go spam.example/offer', 'Go' ),
 			'plain name'    => array( "Mary-Jane O'Neil", "Mary-Jane O'Neil" ),
 			'initials'      => array( 'J.R. Smith', 'J.R. Smith' ),
+			'dotted name'   => array( 'St.Clair', 'St.Clair' ),
+			'dotted title'  => array( 'Mr.Bean', 'Mr.Bean' ),
+			'mixed case'    => array( 'Visit Evil.com', 'Visit' ),
+			'upper case'    => array( 'EVIL.CO.UK', '' ),
 		);
 	}
 
