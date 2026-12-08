@@ -74,6 +74,9 @@ jobs:
                   dry-run: true
                   generate-zip: true
               env:
+                  # A dry run never commits, so it gets placeholders instead of the real credentials.
+                  SVN_USERNAME: dry-run
+                  SVN_PASSWORD: dry-run
                   SLUG: cart-rebound
                   VERSION: ${{ steps.version.outputs.version }}
                   BUILD_DIR: build/cart-rebound
