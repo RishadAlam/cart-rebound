@@ -175,3 +175,13 @@ if ( ! class_exists( 'WC_Order' ) ) {
 		}
 	}
 }
+
+if ( ! function_exists( 'wp_salt' ) ) {
+	/**
+	 * @param string $scheme Salt scheme.
+	 * @return string
+	 */
+	function wp_salt( $scheme = 'auth' ): string {
+		return 'test-salt-' . $scheme;
+	}
+}

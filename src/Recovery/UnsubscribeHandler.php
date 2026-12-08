@@ -24,7 +24,7 @@ use CartRebound\Support\Branding;
 final class UnsubscribeHandler {
 
 	/**
-	 * Recovery link builder (used to build the confirmation form action).
+	 * Recovery link builder (resolves unsubscribe tokens and builds the confirmation form action).
 	 *
 	 * @since 0.1.0
 	 * @var RecoveryLink
@@ -70,8 +70,12 @@ final class UnsubscribeHandler {
 			return;
 		}
 
-		$row   = CartSession::query()->where( 'recovery_token', '=', $token )->first();
+		$row   = $this->cart_for( $token );
 		$email = is_array( $row ) ? (string) ( $row['email'] ?? '' ) : '';
+
+		if ( is_array( $row ) ) {
+			$token = $this->links->unsubscribe_token( (int) ( $row['id'] ?? 0 ) );
+		}
 
 		if ( ! $this->is_post() ) {
 			// A GET may be a mail-client or scanner prefetch: never unsubscribe on it, only offer a confirmation.
@@ -92,6 +96,36 @@ final class UnsubscribeHandler {
 	}
 
 	/**
+	 * Find the cart row an unsubscribe link points at.
+	 *
+	 * Accepts the cart's stable unsubscribe token and, for emails sent before it existed, the
+	 * cart's current recovery token or one a restore has since replaced.
+	 *
+	 * @since 1.2.1
+	 *
+	 * @param string $token Token from the link.
+	 * @return array<string, mixed>|null
+	 */
+	private function cart_for( string $token ): ?array {
+		$cart_id = $this->links->unsubscribe_cart_id( $token );
+
+		if ( $cart_id > 0 ) {
+			$row = CartSession::find( $cart_id );
+
+			return is_array( $row ) ? $row : null;
+		}
+
+		$row = CartSession::query()->where( 'recovery_token', '=', $token )->first();
+
+		if ( ! is_array( $row ) ) {
+			$retired = RecoveryLink::retired_cart_id( $token );
+			$row     = $retired > 0 ? CartSession::find( $retired ) : null;
+		}
+
+		return is_array( $row ) ? $row : null;
+	}
+
+	/**
 	 * Render the standalone, theme-independent unsubscribe page and stop.
 	 *
 	 * Bypasses wp_die(), whose wp_kses would strip the styled layout; the view escapes every
@@ -100,7 +134,7 @@ final class UnsubscribeHandler {
 	 * @since 0.1.0
 	 *
 	 * @param string $state One of 'confirm', 'done', 'invalid'.
-	 * @param string $token Recovery token.
+	 * @param string $token Unsubscribe or recovery token from the link.
 	 * @return void
 	 */
 	private function render( string $state, string $token ): void {
@@ -160,7 +194,7 @@ final class UnsubscribeHandler {
 	 * @return string
 	 */
 	private function input( string $key ): string {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.NonceVerification.Missing -- authenticated by the unguessable recovery token, not a nonce (the shopper is logged out); only an explicit POST suppresses, so a scanner GET cannot act.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.NonceVerification.Missing -- authenticated by the unguessable link token, not a nonce (the shopper is logged out); only an explicit POST suppresses, so a scanner GET cannot act.
 		if ( isset( $_POST[ $key ] ) ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- see the authentication rationale above.
 			return sanitize_text_field( wp_unslash( $_POST[ $key ] ) );

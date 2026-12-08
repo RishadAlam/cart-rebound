@@ -121,8 +121,17 @@ final class RecoveryHandler {
 			return;
 		}
 
+		$cart_id = (int) ( $row['id'] ?? 0 );
+
+		// The link restores once: whoever opens it next must not see contact details typed after this restore.
+		if ( ! $this->claim_token( $cart_id, $token ) ) {
+			$this->notice( __( 'This cart link has expired, or its order was already placed.', 'cart-rebound' ) );
+
+			return;
+		}
+
 		// Adopt the row before the rebuild: CartTracker runs on those writes and would open a duplicate row.
-		$this->adopt_session( (int) ( $row['id'] ?? 0 ) );
+		$this->adopt_session( $cart_id );
 
 		$restored = $this->tracker->without_tracking(
 			function () use ( $row, $buyable, $lines ): bool {
@@ -131,24 +140,56 @@ final class RecoveryHandler {
 		);
 
 		if ( ! $restored ) {
+			CartSession::update( $cart_id, array( 'recovery_token' => $token ) );
+
 			return;
 		}
 
 		$this->tracker->track();
 		$this->prefill_customer( $row );
 
-		$fresh = CartSession::find( (int) ( $row['id'] ?? 0 ) );
+		$fresh = CartSession::find( $cart_id );
 
 		$this->events->link_clicked( is_array( $fresh ) ? $fresh : $row );
 
 		if ( function_exists( 'WC' ) && null !== WC()->session ) {
-			WC()->session->set( self::SESSION_CART_ID, (int) ( $row['id'] ?? 0 ) );
+			WC()->session->set( self::SESSION_CART_ID, $cart_id );
 		}
 
 		$checkout = function_exists( 'wc_get_checkout_url' ) ? wc_get_checkout_url() : home_url( '/' );
 
 		wp_safe_redirect( $checkout );
 		exit;
+	}
+
+	/**
+	 * Swap the row's recovery token for a fresh one, if the link's token is still current.
+	 *
+	 * A compare-and-set, so two requests racing on one link cannot both restore it.
+	 *
+	 * @since 1.2.1
+	 *
+	 * @param int    $cart_id The cart row id.
+	 * @param string $token   The token the link carried.
+	 * @return bool Whether this request claimed the token.
+	 */
+	private function claim_token( int $cart_id, string $token ): bool {
+		if ( $cart_id <= 0 ) {
+			return false;
+		}
+
+		$claimed = CartSession::query()
+			->where( 'id', '=', $cart_id )
+			->where( 'recovery_token', '=', $token )
+			->update_where( array( 'recovery_token' => RecoveryLink::generate_token() ) );
+
+		if ( $claimed <= 0 ) {
+			return false;
+		}
+
+		RecoveryLink::retire_token( $token, $cart_id );
+
+		return true;
 	}
 
 	/**
