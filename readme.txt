@@ -4,7 +4,7 @@ Tags: abandoned cart, cart recovery, woocommerce, cart abandonment recovery, aba
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -496,6 +496,28 @@ The admin screens also use protected REST endpoints under the `cart-rebound/v1` 
 
 == Changelog ==
 
+= 1.2.1 =
+
+**Release date:** 2026-12-08
+
+**Security**
+
+* A recovery link now restores the cart only once. A shared or forwarded link can no longer show contact details someone typed later, or credit their order to the email.
+* Guest checkout details can attach new email addresses to carts only a limited number of times per hour from one IP address, and to a limited number of carts per day per address. The store can no longer be used to send recovery emails to strangers.
+* Links are removed from captured first and last names before they appear in emails.
+
+**Fixed**
+
+* Unsubscribe links keep working after a cart is restored, including links in emails already sent.
+* Cancelling, failing or refunding an older order no longer changes a cart that now belongs to a newer order, and a late payment no longer takes over another order's cart.
+* Logging out clears the cart tracking cookie, so the next person on a shared browser starts a new cart.
+* Personal data export and erasure now include activity log entries that mention the email address.
+* Uninstalling on a multisite network removes Cart Rebound's tables, options and scheduled jobs from every site.
+
+**For developers**
+
+* New filters `cart_rebound_capture_rate_limit`, `cart_rebound_capture_email_limit` and `cart_rebound_capture_client_ip` change the capture limits, or tell Cart Rebound the visitor's address when the site is behind a proxy or CDN.
+
 = 1.2.0 =
 
 **Release date:** 2026-11-15
@@ -677,6 +699,10 @@ The admin screens also use protected REST endpoints under the `cart-rebound/v1` 
 * HPOS support, privacy tools, protected REST endpoints, and WordPress actions for custom recovery workflows.
 
 == Upgrade Notice ==
+
+= 1.2.1 =
+
+Security update: recovery links now work once, and guest email capture is rate limited. Recommended for all stores.
 
 = 1.2.0 =
 

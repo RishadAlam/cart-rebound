@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Cart Rebound 1.2.0\n"
+"Project-Id-Version: Cart Rebound 1.2.1\n"
 "Report-Msgid-Bugs-To: https://github.com/RishadAlam/cart-rebound/issues\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-15T07:53:38+00:00\n"
+"POT-Creation-Date: 2026-12-08T06:52:55+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: cart-rebound\n"
@@ -46,7 +46,7 @@ msgstr ""
 msgid "https://profiles.wordpress.org/rishadbitcode/"
 msgstr ""
 
-#: cart-rebound.php:35
+#: cart-rebound.php:34
 msgid "Cart Rebound: run \"composer install\" to generate the autoloader before activating the plugin."
 msgstr ""
 
@@ -103,8 +103,8 @@ msgstr ""
 
 #: resources/views/emails/recovery.php:44
 #: resources/views/unsubscribe.php:254
-#: src/Recovery/UnsubscribeHandler.php:113
-#: src/Recovery/UnsubscribeHandler.php:114
+#: src/Recovery/UnsubscribeHandler.php:147
+#: src/Recovery/UnsubscribeHandler.php:148
 msgid "Unsubscribe"
 msgstr ""
 
@@ -455,57 +455,57 @@ msgstr ""
 msgid "WordPress could not send the email: %s"
 msgstr ""
 
-#: src/Mail/RecoveryMailer.php:832
+#: src/Mail/RecoveryMailer.php:848
 msgid "our team"
 msgstr ""
 
-#: src/Mail/RecoveryMailer.php:951
+#: src/Mail/RecoveryMailer.php:967
 msgid "WordPress could not send the email. Check the site SMTP or mail transport configuration and try again."
 msgstr ""
 
-#: src/Mail/RecoveryMailer.php:1060
+#: src/Mail/RecoveryMailer.php:1076
 #: public/build/assets/admin-mswwV_Ul.js:158
 msgid "Complete your order"
 msgstr ""
 
 #. translators: 1: product name, 2: quantity.
-#: src/Mail/RecoveryMailer.php:1101
+#: src/Mail/RecoveryMailer.php:1117
 msgid "%1$s × %2$d"
 msgstr ""
 
 #. translators: %d: number of cart items not listed.
-#: src/Mail/RecoveryMailer.php:1169
+#: src/Mail/RecoveryMailer.php:1185
 msgid "and %d more item"
 msgid_plural "and %d more items"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Mail/RecoveryMailer.php:1181
-#: src/Privacy/PersonalDataExporter.php:185
+#: src/Mail/RecoveryMailer.php:1197
+#: src/Privacy/PersonalDataExporter.php:215
 #: public/build/assets/admin-mswwV_Ul.js:46
 #: public/build/assets/admin-mswwV_Ul.js:161
 msgid "Cart total"
 msgstr ""
 
-#: src/Mail/RecoveryMailer.php:1205
+#: src/Mail/RecoveryMailer.php:1221
 msgid "Item"
 msgstr ""
 
-#: src/Mail/RecoveryMailer.php:1206
+#: src/Mail/RecoveryMailer.php:1222
 #: public/build/assets/admin-mswwV_Ul.js:161
 msgid "SKU"
 msgstr ""
 
-#: src/Mail/RecoveryMailer.php:1207
+#: src/Mail/RecoveryMailer.php:1223
 #: public/build/assets/admin-mswwV_Ul.js:46
 msgid "Qty"
 msgstr ""
 
-#: src/Mail/RecoveryMailer.php:1208
+#: src/Mail/RecoveryMailer.php:1224
 msgid "Price"
 msgstr ""
 
-#: src/Mail/RecoveryMailer.php:1209
+#: src/Mail/RecoveryMailer.php:1225
 #: public/build/assets/admin-mswwV_Ul.js:46
 #: public/build/assets/admin-mswwV_Ul.js:68
 msgid "Total"
@@ -545,11 +545,11 @@ msgstr ""
 msgid "{first_name}, your cart at {store_name} is saved"
 msgstr ""
 
-#: src/Privacy/PersonalDataEraser.php:107
+#: src/Privacy/PersonalDataEraser.php:110
 msgid "Some Cart Rebound data could not be erased because a database operation failed."
 msgstr ""
 
-#: src/Privacy/PersonalDataEraser.php:136
+#: src/Privacy/PersonalDataEraser.php:177
 msgid "The address was kept on the Cart Rebound unsubscribe list so it never receives recovery emails again."
 msgstr ""
 
@@ -570,118 +570,118 @@ msgstr ""
 msgid "Unsubscribed at"
 msgstr ""
 
-#: src/Privacy/PersonalDataExporter.php:174
+#: src/Privacy/PersonalDataExporter.php:204
 #: src/Providers/PrivacyServiceProvider.php:70
 msgid "Cart Rebound cart sessions"
 msgstr ""
 
-#: src/Privacy/PersonalDataExporter.php:177
-#: src/Privacy/PersonalDataExporter.php:218
+#: src/Privacy/PersonalDataExporter.php:207
+#: src/Privacy/PersonalDataExporter.php:248
 #: public/build/assets/admin-mswwV_Ul.js:142
 msgid "Cart ID"
 msgstr ""
 
-#: src/Privacy/PersonalDataExporter.php:178
+#: src/Privacy/PersonalDataExporter.php:208
 msgid "Session identifier"
 msgstr ""
 
-#: src/Privacy/PersonalDataExporter.php:179
+#: src/Privacy/PersonalDataExporter.php:209
 msgid "WordPress user ID"
 msgstr ""
 
-#: src/Privacy/PersonalDataExporter.php:180
+#: src/Privacy/PersonalDataExporter.php:210
 msgid "Email address"
 msgstr ""
 
-#: src/Privacy/PersonalDataExporter.php:181
+#: src/Privacy/PersonalDataExporter.php:211
 #: public/build/assets/admin-mswwV_Ul.js:161
 msgid "First name"
 msgstr ""
 
-#: src/Privacy/PersonalDataExporter.php:182
+#: src/Privacy/PersonalDataExporter.php:212
 #: public/build/assets/admin-mswwV_Ul.js:161
 msgid "Last name"
 msgstr ""
 
-#: src/Privacy/PersonalDataExporter.php:183
+#: src/Privacy/PersonalDataExporter.php:213
 msgid "Phone number"
 msgstr ""
 
-#: src/Privacy/PersonalDataExporter.php:184
+#: src/Privacy/PersonalDataExporter.php:214
 msgid "Cart contents"
 msgstr ""
 
-#: src/Privacy/PersonalDataExporter.php:186
+#: src/Privacy/PersonalDataExporter.php:216
 msgid "Currency"
 msgstr ""
 
-#: src/Privacy/PersonalDataExporter.php:187
+#: src/Privacy/PersonalDataExporter.php:217
 msgid "Item count"
 msgstr ""
 
-#: src/Privacy/PersonalDataExporter.php:188
+#: src/Privacy/PersonalDataExporter.php:218
 #: public/build/assets/admin-mswwV_Ul.js:46
 msgid "Coupons"
 msgstr ""
 
-#: src/Privacy/PersonalDataExporter.php:189
+#: src/Privacy/PersonalDataExporter.php:219
 #: public/build/assets/admin-mswwV_Ul.js:58
 #: public/build/assets/admin-mswwV_Ul.js:68
 msgid "Status"
 msgstr ""
 
-#: src/Privacy/PersonalDataExporter.php:190
+#: src/Privacy/PersonalDataExporter.php:220
 msgid "Order ID"
 msgstr ""
 
-#: src/Privacy/PersonalDataExporter.php:191
+#: src/Privacy/PersonalDataExporter.php:221
 msgid "Recovered amount"
 msgstr ""
 
-#: src/Privacy/PersonalDataExporter.php:192
-#: src/Privacy/PersonalDataExporter.php:219
+#: src/Privacy/PersonalDataExporter.php:222
+#: src/Privacy/PersonalDataExporter.php:249
 msgid "Created at"
 msgstr ""
 
-#: src/Privacy/PersonalDataExporter.php:193
+#: src/Privacy/PersonalDataExporter.php:223
 #: public/build/assets/admin-mswwV_Ul.js:44
 msgid "Last activity"
 msgstr ""
 
-#: src/Privacy/PersonalDataExporter.php:194
+#: src/Privacy/PersonalDataExporter.php:224
 msgid "Abandoned at"
 msgstr ""
 
-#: src/Privacy/PersonalDataExporter.php:195
+#: src/Privacy/PersonalDataExporter.php:225
 msgid "Recovered at"
 msgstr ""
 
-#: src/Privacy/PersonalDataExporter.php:196
+#: src/Privacy/PersonalDataExporter.php:226
 msgid "Completed at"
 msgstr ""
 
-#: src/Privacy/PersonalDataExporter.php:214
+#: src/Privacy/PersonalDataExporter.php:244
 #: src/Providers/PrivacyServiceProvider.php:75
 msgid "Cart Rebound activity logs"
 msgstr ""
 
-#: src/Privacy/PersonalDataExporter.php:217
+#: src/Privacy/PersonalDataExporter.php:247
 msgid "Log ID"
 msgstr ""
 
-#: src/Privacy/PersonalDataExporter.php:220
+#: src/Privacy/PersonalDataExporter.php:250
 #: public/build/assets/admin-mswwV_Ul.js:142
 #: public/build/assets/admin-mswwV_Ul.js:146
 msgid "Level"
 msgstr ""
 
-#: src/Privacy/PersonalDataExporter.php:221
+#: src/Privacy/PersonalDataExporter.php:251
 #: public/build/assets/admin-mswwV_Ul.js:142
 #: public/build/assets/admin-mswwV_Ul.js:146
 msgid "Event"
 msgstr ""
 
-#: src/Privacy/PersonalDataExporter.php:222
+#: src/Privacy/PersonalDataExporter.php:252
 #: public/build/assets/admin-mswwV_Ul.js:146
 #: public/build/assets/admin-mswwV_Ul.js:161
 msgid "Message"
@@ -717,38 +717,39 @@ msgid "Every 5 minutes (Cart Rebound)"
 msgstr ""
 
 #. translators: %d: tracked cart id.
-#: src/Recovery/OrderLinker.php:298
+#: src/Recovery/OrderLinker.php:299
 msgid "Cart Rebound: order reversed; tracked cart #%d moved to lost."
 msgstr ""
 
 #. translators: 1: tracked cart id, 2: recovery method.
-#: src/Recovery/OrderLinker.php:363
+#: src/Recovery/OrderLinker.php:368
 msgid "Cart Rebound: recovered cart #%1$d via %2$s."
 msgstr ""
 
-#: src/Recovery/OrderLinker.php:365
+#: src/Recovery/OrderLinker.php:370
 msgid "email link"
 msgstr ""
 
-#: src/Recovery/OrderLinker.php:365
+#: src/Recovery/OrderLinker.php:370
 msgid "direct return"
 msgstr ""
 
 #. translators: %d: tracked cart id.
-#: src/Recovery/OrderLinker.php:406
+#: src/Recovery/OrderLinker.php:411
 msgid "Cart Rebound: linked to tracked cart #%d (completed)."
 msgstr ""
 
 #: src/Recovery/RecoveryHandler.php:102
+#: src/Recovery/RecoveryHandler.php:128
 msgid "This cart link has expired, or its order was already placed."
 msgstr ""
 
 #: src/Recovery/RecoveryHandler.php:119
-#: src/Recovery/RecoveryHandler.php:310
+#: src/Recovery/RecoveryHandler.php:351
 msgid "The items in this saved cart are no longer available."
 msgstr ""
 
-#: src/Recovery/RecoveryHandler.php:316
+#: src/Recovery/RecoveryHandler.php:357
 msgid "Some items from your saved cart are no longer available and were left out."
 msgstr ""
 
