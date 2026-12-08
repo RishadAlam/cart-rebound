@@ -37,6 +37,7 @@ final class CaptureLimitTest extends TestCase {
 
 		$_COOKIE[ SessionManager::COOKIE ] = str_repeat( 'k', 64 );
 		$_SERVER['REMOTE_ADDR']            = '203.0.113.5';
+		$_SERVER['HTTP_USER_AGENT']        = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 
 		Functions\when( 'get_option' )->justReturn(
 			array(
@@ -69,7 +70,7 @@ final class CaptureLimitTest extends TestCase {
 	}
 
 	protected function tear_down(): void {
-		unset( $GLOBALS['wpdb'], $_COOKIE[ SessionManager::COOKIE ], $_SERVER['REMOTE_ADDR'] );
+		unset( $GLOBALS['wpdb'], $_COOKIE[ SessionManager::COOKIE ], $_SERVER['REMOTE_ADDR'], $_SERVER['HTTP_USER_AGENT'] );
 		parent::tear_down();
 	}
 

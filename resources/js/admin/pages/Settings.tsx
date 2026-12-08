@@ -249,7 +249,7 @@ export const Settings = () => {
 							'cart-rebound'
 						)}
 						hint={__(
-							'Idle time before a cart is abandoned.',
+							'Idle time before a cart with an email is marked abandoned. Carts without an email stay active.',
 							'cart-rebound'
 						)}
 					>
