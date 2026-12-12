@@ -7,7 +7,7 @@
 [![PHP](https://img.shields.io/badge/PHP-7.4%2B-777bb4.svg)](https://www.php.net/)
 [![License: GPL v2+](https://img.shields.io/badge/License-GPLv2%2B-blue.svg)](https://www.gnu.org/licenses/gpl-2.0.html)
 
-**Cart Rebound** is a free, open-source **WooCommerce abandoned cart recovery** plugin for WordPress. It records logged-in carts and, when enabled, guest carts; flips inactive carts to _abandoned_ after a configurable idle window; lets shoppers restore their cart through an unguessable **tokenized recovery link**; and attributes **recovered revenue** to the real order. Guest tracking and automatic recovery emails are disabled by default. A clean `do_action` event surface and REST API let automation tools react to abandonment and recovery without coupling to plugin internals.
+**Cart Rebound** is a self-hosted **WooCommerce abandoned cart recovery** plugin for WordPress. It records logged-in carts and, when enabled, guest carts; flips inactive carts to _abandoned_ after a configurable idle window; lets shoppers restore their cart through an unguessable **tokenized recovery link**; and attributes **recovered revenue** to the real order. Guest tracking and automatic recovery emails are disabled by default. A clean `do_action` event surface and REST API let automation tools react to abandonment and recovery without coupling to plugin internals.
 
 ## Documentation
 

@@ -12,7 +12,7 @@ Self-hosted WooCommerce abandoned cart recovery plugin. Track cart abandonment, 
 
 == Description ==
 
-**Cart Rebound** is a free, lightweight, self-hosted **abandoned cart recovery plugin for WooCommerce**. It tracks abandoned carts, sends automated **cart recovery** emails (with a coupon code if you want one), and lets shoppers get their checkout back in one click. You don't pay a monthly SaaS fee or sign up for an outside account. If you want a WooCommerce abandoned cart plugin that keeps every cart and every email inside your own store, that's what Cart Rebound is built for.
+**Cart Rebound** is a lightweight, self-hosted **abandoned cart recovery plugin for WooCommerce**. It tracks abandoned carts, sends automated **cart recovery** emails (with a coupon code if you want one), and lets shoppers get their checkout back in one click. You don't sign up for an outside account or send your cart data to a hosted service. If you want a WooCommerce abandoned cart plugin that keeps every cart and every email inside your own store, that's what Cart Rebound is built for.
 
 Shopping cart abandonment is when a customer adds products to the cart and leaves before paying. Cart Rebound takes care of the whole cart abandonment recovery process. It saves the cart, notices when it goes quiet, and gives the shopper an easy way back. You get clear abandoned cart reports, reminder emails you can customize, secure recovery links, product insights, and order tracking you can trust, all inside WordPress.
 
@@ -42,7 +42,7 @@ New here? The [Quick start guide](https://cart-rebound.com/docs/quick-start) wal
 
 = Who Cart Rebound is for =
 
-* **Small WooCommerce shops** that want free abandoned cart recovery without a monthly SaaS subscription or caps on carts and emails.
+* **Small WooCommerce shops** that want abandoned cart recovery inside their own store, without an outside service or caps on carts and emails.
 * **Stores with guest checkout** that need to save the shopper's email before the order is placed, so an abandoned checkout can still be followed up.
 * **Owners who want simple abandoned cart reminder emails** in their own words, with a table of the items left behind and an optional discount coupon.
 * **Stores using the WooCommerce Checkout Block**, as well as stores on the classic checkout page.
@@ -295,13 +295,13 @@ Install and activate Cart Rebound, then open its **Settings**. Choose how long a
 
 Yes. The **Carts** screen lists every tracked cart with its status: active, abandoned, pending payment, recovered, completed, or lost. You can filter by status, search by customer or order, open a cart to see its products and customer details, or send a reminder email. A cart whose order was placed but not paid yet shows as pending payment.
 
-= Is Cart Rebound free? =
+= Do I need an outside account to use Cart Rebound? =
 
-Yes. Cart Rebound is a free WooCommerce abandoned cart plugin, and it's open source under GPLv2 or later. You don't need an account, subscription, or license key to use it.
+No. Cart Rebound runs inside your WordPress site. Carts, emails, and reports stay in your own database, and you don't connect a hosted service.
 
 = Is there a limit on how many carts or emails Cart Rebound handles? =
 
-No. The free version does not cap tracked carts, abandoned cart emails, or recovered orders. Your hosting and mail provider set the practical limits on how much email your store can send.
+No. Cart Rebound does not cap tracked carts, abandoned cart emails, or recovered orders. Your hosting and mail provider set the practical limits on how much email your store can send.
 
 = Will Cart Rebound slow down my store? =
 

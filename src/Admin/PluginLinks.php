@@ -38,7 +38,7 @@ final class PluginLinks {
 	 *
 	 * @var string
 	 */
-	public const SUPPORT_EMAIL = 'support@cart-rebound.com';
+	public const SUPPORT_EMAIL = 'support@hookstack.pro';
 
 	/**
 	 * Where bugs and feature requests are filed.

@@ -3,7 +3,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { ExternalIcon } from '../components/ExternalIcon';
 
 const DOCS_URL = 'https://cart-rebound.com/docs';
-const SUPPORT_EMAIL = 'support@cart-rebound.com';
+const SUPPORT_EMAIL = 'support@hookstack.pro';
 
 interface DocLink {
 	slug: string;
