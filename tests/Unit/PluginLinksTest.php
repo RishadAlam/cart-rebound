@@ -38,7 +38,7 @@ final class PluginLinksTest extends TestCase {
 		$this->assertSame( array( 0, 'docs', 'support', 'requests', 'review' ), array_keys( $own ) );
 		$this->assertStringContainsString( PluginLinks::DOCS_URL, $own['docs'] );
 		$this->assertStringContainsString( 'rel="noopener noreferrer"', $own['docs'] );
-		$this->assertStringContainsString( 'href="mailto:support@cart-rebound.com"', $own['support'] );
+		$this->assertStringContainsString( 'href="mailto:support@hookstack.pro"', $own['support'] );
 		$this->assertStringNotContainsString( 'target=', $own['support'] );
 
 		$other = $links->row_meta( array( 'Version 2.0' ), 'akismet/akismet.php' );
