@@ -2,9 +2,9 @@
 Contributors: rishadbitcode
 Tags: abandoned cart, cart recovery, woocommerce, cart abandonment recovery, abandoned cart recovery
 Requires at least: 6.2
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.1
+Stable tag: 1.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -13,6 +13,17 @@ Self-hosted WooCommerce abandoned cart recovery plugin. Track cart abandonment, 
 == Description ==
 
 **Cart Rebound** is a free, lightweight, self-hosted **abandoned cart recovery plugin for WooCommerce**. It tracks abandoned carts, sends automated **cart recovery** emails (with a coupon code if you want one), and lets shoppers get their checkout back in one click. You don't pay a monthly SaaS fee or sign up for an outside account. If you want a WooCommerce abandoned cart plugin that keeps every cart and every email inside your own store, that's what Cart Rebound is built for.
+
+= 🚀 Useful links =
+
+🌐 Visit the **[Cart Rebound official website](https://cart-rebound.com/)** to see how abandoned cart recovery works.
+⚡ New here? Follow the [Quick start guide](https://cart-rebound.com/docs/quick-start) and start recovering carts in a few minutes.
+✨ Explore every [abandoned cart recovery feature](https://cart-rebound.com/features) in one place.
+📚 Need help? Read the [Cart Rebound documentation](https://cart-rebound.com/docs/installation).
+📈 Win back more sales with our [WooCommerce cart recovery guides](https://cart-rebound.com/guides).
+📰 Get tips and product news on the [Cart Rebound blog](https://cart-rebound.com/blog).
+🗺️ See what's coming next on the [public roadmap](https://cart-rebound.com/roadmap).
+💬 Have a question? Ask in the [support forum](https://wordpress.org/support/plugin/cart-rebound/).
 
 Shopping cart abandonment is when a customer adds products to the cart and leaves before paying. Cart Rebound takes care of the whole cart abandonment recovery process. It saves the cart, notices when it goes quiet, and gives the shopper an easy way back. You get clear abandoned cart reports, reminder emails you can customize, secure recovery links, product insights, and order tracking you can trust, all inside WordPress.
 
@@ -496,6 +507,15 @@ The admin screens also use protected REST endpoints under the `cart-rebound/v1` 
 
 == Changelog ==
 
+= 1.2.2 =
+
+**Release date:** 2026-12-17
+
+**Improved**
+
+* Tested with WordPress 7.2.
+* The plugin page now has a Useful links section near the top, with quick links to the Cart Rebound website, quick start guide, features, documentation, guides, blog, roadmap and support forum.
+
 = 1.2.1 =
 
 **Release date:** 2026-12-08
@@ -708,6 +728,10 @@ The admin screens also use protected REST endpoints under the `cart-rebound/v1` 
 * HPOS support, privacy tools, protected REST endpoints, and WordPress actions for custom recovery workflows.
 
 == Upgrade Notice ==
+
+= 1.2.2 =
+
+Tested with WordPress 7.2. No code changes, so updating is safe for every store.
 
 = 1.2.1 =
 
